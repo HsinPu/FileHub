@@ -4,7 +4,7 @@
 
 新版 FileHub 採 Node.js、TypeScript 與 Fastify，前端使用 React、TypeScript 與 Ant Design；Vitest 負責單元與整合測試，Playwright 負責實際 HTTP 與瀏覽器操作驗證。管理資料庫為 SQLite（WAL），正式部署在單台 Linux 主機，以 Docker Compose 將同一 image 分成 `api`、`worker` 兩個服務。系統同時支援內建儲存及外部既有資料夾／NAS／NFS。
 
-P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.42.4`／schema 13。進度依[主計畫](IMPLEMENTATION_PLAN.md)，環境界線依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。Linux 寫入，Windows 開發唯讀。
+P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.43.0`／schema 14。進度依[主計畫](IMPLEMENTATION_PLAN.md)，環境界線依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。Linux 寫入，Windows 開發唯讀。
 
 P10.1 新增 H 圖像品牌及 320px 工具列修正。P10.2 依[白色畫布規格](docs/decisions/P10-white-canvas.md)調整集中 theme 與 CSS。本機 8088 依 P10.7 交付 0.40.18（本機 `docs/validation/P10.7.md`）。P10.8 的內網 HTTP 與路徑部署使用同一 schema 13，安裝見[部署操作](docs/operations/deployment.md)。
 
@@ -198,7 +198,7 @@ SQLite 保存帳號、grant、session、upload、operation、分享及垃圾桶�
 
 DB 與 WAL／SHM 位於同一個本機持久目錄，由兩服務共用；該 volume 必須使用適合 SQLite 鎖定與共享記憶體的本機檔案系統，不放在 NFS／SMB，也不使用網路 volume driver。WAL 可讓讀寫並行，仍只有一個 writer。P0 固定 busy handling、checkpoint、耐久性設定及各連線初始化，使用短交易與可觀察、有界的忙碌處理；檔案複製不持有 DB 交易。[SQLite WAL](https://sqlite.org/wal.html)
 
-P0.3 連線定案為 WAL、外鍵 ON、`synchronous=FULL`、`wal_autocheckpoint=1000`；busy timeout 預設 100ms、允許 0–1000ms，不另加重試。等待會阻塞 Node event loop，SQLite 的等待設定不保證相同 wall-clock 上限；Windows 實測與限制見 P0.3 驗證（本機 `docs/validation/P0.3.md`）。autocheckpoint 不是 WAL 大小硬上限。runtime 只開既有 DB，migration 才建立 state／啟用 WAL；目前 schema revision 13，含 schema／migration、identity／entries／grants、write／trash／uploads、operations、shares 及 preferences 管理表。
+P0.3 連線定案為 WAL、外鍵 ON、`synchronous=FULL`、`wal_autocheckpoint=1000`；busy timeout 預設 100ms、允許 0–1000ms，不另加重試。等待會阻塞 Node event loop，SQLite 的等待設定不保證相同 wall-clock 上限；Windows 實測與限制見 P0.3 驗證（本機 `docs/validation/P0.3.md`）。autocheckpoint 不是 WAL 大小硬上限。runtime 只開既有 DB，migration 才建立 state／啟用 WAL；目前 schema revision 14，含 schema／migration、identity／entries／grants、write／trash／uploads、operations、shares 及 preferences 管理表。
 
 better-sqlite3 `13.0.3` 上游內含 SQLite `3.53.4`；P0 在兩服務的正式產物核對實際引擎版本與 journal mode，記錄結果。WAL-reset 修補的最低要求仍為 SQLite 3.51.3 或更新版本，或有明確上游修補證據的受支援 backport；選定套件不等於執行時核對已通過。[SQLite WAL 第 11 節修補說明](https://sqlite.org/wal.html)
 
@@ -324,4 +324,4 @@ P3.3 的 UploadController 由 Workspace 擁有，不跟著目錄 key 卸載；�
 
 ## P6.2 設定與管理
 
-settings facade 借用 IdentityService／EntryService，管理 snapshot 只含 DTO；每次管理 API 及非同步提交前皆驗目前 admin。schema 12 新增 preferences 及私有 entry_candidates，候選的 root／identity 僅供 CLI／後端，建立仍用既有重疊與 root 保護。P8.3 另以 schema 13 擴充 mosaic，既有值及筆數保留；完整快照 reader 接受已知 10–13。偏好 GET 不落 DB 預設；範圍與角色／密碼／工作政策見[管理決策](docs/decisions/P6-settings.md)。Fastify 拒絕契約以外欄位，沒有 host path 管理 API。
+settings facade 借用 IdentityService／EntryService，管理 snapshot 只含 DTO；每次管理 API 及非同步提交前皆驗目前 admin。schema 12 新增 preferences 及私有 entry_candidates，候選的 root／identity 僅供 CLI／後端，建立仍用既有重疊與 root 保護。P8.3 另以 schema 13 擴充 mosaic，既有值及筆數保留；完整快照 reader 接受已知 10–14。偏好 GET 不落 DB 預設；範圍與角色／密碼／工作政策見[管理決策](docs/decisions/P6-settings.md)。Fastify 拒絕契約以外欄位，沒有 host path 管理 API。

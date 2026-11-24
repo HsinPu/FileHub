@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 // Schema revision 與 migration 數量一致；功能 tables 按主計畫新增。
-export const SCHEMA_REVISION = 13;
+export const SCHEMA_REVISION = 14;
 export const schemaState = sqliteTable('schema_state', {
   id: integer('id').primaryKey(),
   revision: integer('revision').notNull(),
@@ -41,6 +41,7 @@ export const entries = sqliteTable('entries', {
   id: text('id').primaryKey(), label: text('label').notNull(), kind: text('kind', { enum: ['managed', 'external'] }).notNull(),
   rootPath: text('root_path').notNull().unique(), rootDevice: text('root_device').notNull(), rootInode: text('root_inode').notNull(),
   rootAncestors: text('root_ancestors').notNull(), writable: integer('writable', { mode: 'boolean' }).notNull().default(false), controlIdentity: text('control_identity'), enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  readOnlyNfs: integer('read_only_nfs', { mode: 'boolean' }).notNull().default(false),
 }, (table) => [check('entries_kind', sql`${table.kind} IN ('managed', 'external')`)]);
 export const grants = sqliteTable('grants', {
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

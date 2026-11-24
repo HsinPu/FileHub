@@ -13,7 +13,7 @@ import { backupDatabase, restoreDatabaseBackup } from '../../src/persistence/bac
 import { knownDatabase } from '../../src/maintenance/database.js';
 import { hashPassword } from '../../src/modules/identity/password.js';
 
-test('schema 12 偏好原值升級至 13，新模式受 CHECK／外鍵保護；DB 備份還原與原快照保留', async () => {
+test('schema 12 偏好原值升級至目前版本，新模式受 CHECK／外鍵保護；DB 備份還原與原快照保留', async () => {
   const fixture = await databaseFixture(), prefix = join(fixture.directory, 'schema12');
   await mkdir(join(prefix, 'meta'), { recursive: true }); await mkdir(fixture.config.stateDirectory);
   const journal = JSON.parse(await readFile(join(DEFAULT_MIGRATIONS_DIRECTORY, 'meta/_journal.json'), 'utf8')) as { entries: { tag: string; idx: number }[] };
@@ -39,7 +39,7 @@ test('schema 12 偏好原值升級至 13，新模式受 CHECK／外鍵保護；D
   const preferences = () => current.sqlite.prepare('SELECT * FROM preferences ORDER BY user_id').all();
   expect(preferences()).toEqual([{user_id:'one',default_view:'list',page_size:100},{user_id:'two',default_view:'thumbnails',page_size:25}]);
   expect(current.isReady()).toBe(true); expect(current.diagnostics().foreignKeys).toBe(1);
-  expect(current.sqlite.prepare('SELECT revision FROM schema_state').get()).toEqual({revision:13});
+  expect(current.sqlite.prepare('SELECT revision FROM schema_state').get()).toEqual({revision:14});
   expect(() => current.sqlite.exec("UPDATE preferences SET default_view='gallery' WHERE user_id='one'")).toThrow();
   expect(() => current.sqlite.exec("INSERT INTO preferences VALUES ('missing','mosaic',50)")).toThrow();
   current.sqlite.exec("UPDATE preferences SET default_view='mosaic' WHERE user_id='one'");

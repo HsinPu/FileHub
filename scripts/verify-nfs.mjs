@@ -41,7 +41,7 @@ if(process.argv.includes('--build-only')){
     await docker(['run','-d','--name',record.server,'--label',`filehub.test-run=${token}`,'--network',record.network,'--network-alias','exporter','--cpus','1','--memory','256m','--pids-limit','64','--mount',`type=volume,source=${record.volume},target=/export`,image,'sh','-c',`node --input-type=commonjs -e "const fs=require('fs');fs.writeFileSync('/export/source.bin',Buffer.alloc(1048576,90));fs.chmodSync('/export',493);" && exec /opt/unfs/sbin/unfsd -d -p -t -e /etc/unfs-exports`]);
     const exporter=await owned([],record.server);if(exporter.Mounts.length!==1||exporter.Mounts[0].Name!==record.volume||Object.keys(exporter.HostConfig.PortBindings??{}).length)throw new Error('NFS exporter 掛載或埠不符');
     await new Promise(resolve=>setTimeout(resolve,1000));
-    const args=['run','-i','--name',record.client,'--env',`FILEHUB_NFS_TEST_TOKEN=${token}`,'--env',`FILEHUB_NFS_TEST_VERSION=${metadata.version}`,'--label',`filehub.test-run=${token}`,'--network',record.network,'--cap-add','SYS_ADMIN','--cpus','1','--memory','512m','--pids-limit','128',image,'sh','-c','mkdir -p /filehub-full-fixture && mount -t tmpfs -o size=1m,uid=1000,gid=1000 filehub-full /filehub-full-fixture && mount -t nfs -o vers=3,proto=tcp,mountproto=tcp,port=2049,mountport=2049,nolock,ro,hard,timeo=10,retrans=1,actimeo=0,retry=0 exporter:/export /mnt/nfs && exec node tests/system/fixtures/nfs-client.mjs'];
+    const args=['run','-i','--name',record.client,'--env',`FILEHUB_NFS_TEST_TOKEN=${token}`,'--env',`FILEHUB_NFS_TEST_VERSION=${metadata.version}`,'--label',`filehub.test-run=${token}`,'--network',record.network,'--cap-add','SYS_ADMIN','--cpus','1','--memory','512m','--pids-limit','128',image,'sh','tests/system/fixtures/nfs-mounts.sh'];
     client=spawn('docker',args,{cwd:root,stdio:['pipe','pipe','pipe'],windowsHide:true});let buffer='',stderr='',outputBytes=0,chain=Promise.resolve(),complete=false,fail;
     const finished=new Promise((resolve,reject)=>{fail=reject;client.once('error',reject);client.once('close',code=>chain.then(()=>code===0&&complete?resolve():reject(new Error(`NFS client exit ${code}; ${stderr}`)),reject));});
     client.stdin.on('error',fail);
@@ -51,7 +51,7 @@ if(process.argv.includes('--build-only')){
       while((index=buffer.indexOf('\n'))>=0){
         const line=buffer.slice(0,index);buffer=buffer.slice(index+1);
         chain=chain.then(async()=>{
-          const value=JSON.parse(line);if(value.token!==token||events.length>=64||!['mounted','pause','blocked','recover','maintenance','verified','complete','storage-full','failure'].includes(value.event))throw new Error('NFS event 不符');events.push(value);console.info(JSON.stringify(value));
+          const value=JSON.parse(line);if(value.token!==token||events.length>=64||!['mounted','nfs-path','pause','blocked','recover','maintenance','verified','complete','storage-full','failure'].includes(value.event))throw new Error('NFS event 不符');events.push(value);console.info(JSON.stringify(value));
           if(value.event==='failure')throw new Error(value.message);
           if(value.event==='pause'||value.event==='recover'){
             const server=await owned([],record.server);if(!server.State.Running||server.Mounts.length!==1||server.Mounts[0].Name!==record.volume)throw new Error('NFS exporter 狀態不符');
@@ -65,6 +65,8 @@ if(process.argv.includes('--build-only')){
     });
     const timer=setTimeout(()=>fail(new Error('NFS scenario 超過 180 秒')),180000);try{await finished;}finally{clearTimeout(timer);}
     const row=await owned([],record.client);if(row.State.Running||row.State.ExitCode!==0||row.State.OOMKilled||row.Mounts.length||Object.keys(row.HostConfig.PortBindings??{}).length)throw new Error('NFS client 最終狀態不符');
+    const mountPhases=events.filter(value=>value.event==='nfs-path').map(value=>value.phase);
+    if(mountPhases.join(',')!=='initial,missing,writable,remounted')throw new Error('NFS path 驗收階段不完整');
     if(JSON.stringify(await baseline())!==JSON.stringify(before))throw new Error('其他服務的身分或啟動時間已改變');verified=true;
   }catch(error){failure=error;}
   try{

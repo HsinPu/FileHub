@@ -20,6 +20,7 @@
 
 ## Compose 連接埠與登入
 
+- `0.43.0` 唯讀 NFS 選用模式透過容器實際掛載點處理重掛。隔離 NFSv3 已驗卸載時拒絕本機底層目錄、可寫掛載回 503、同一路徑重掛且 device ID 改變後恢復。測試逐階段核對入口、grant 與本機目錄，並驗當次掛載的完整備份與本機還原副本。[NFS 操作](docs/operations/entries.md#唯讀-nfs-入口)
 - 0.42.4 的固定 Debian slim 基礎映像包含 Node.js 內建公共根憑證。缺少系統 CA 檔時，APT 步驟從 Node.js 暫時產生 PEM。傳入 `apt_ca_bundle` 時，由 APT 直接讀取掛載的檔案，並以 `0444` 讓 `_apt` 可讀。Docker Desktop 已驗兩條路徑均可完整建置。Compose 可用指令前置的 `FILEHUB_IMAGE` 指定新映像，保留既有部署設定。[建置指令](README.md#docker-build-與自訂-ca)
 
 - Compose 預設發布 `0.0.0.0:8088`，綁定位址與登入來源各自設定。未明確指定 `FILEHUB_PUBLIC_ORIGIN` 時，仍由 `FILEHUB_HTTP_PORT` 產生供本機使用的 loopback HTTP 來源。跨機登入使用實際瀏覽器來源，內網 HTTP 必須明確啟用 `FILEHUB_ALLOW_LAN_HTTP=true`。`FILEHUB_PUBLIC_ORIGIN` 只填協定、主機與埠。登入會驗證瀏覽器的 Origin，`/health/ready` 可獨立通過。Docker 測試用埠 `0` 由 Docker 分配，需明確設定 HTTP 測試使用的合成 Origin。安裝範例見 [README](README.md#使用-docker-compose-啟動)。
@@ -223,7 +224,7 @@
 - 專案入口是根目錄 `README.md`；後續實作依根目錄 `IMPLEMENTATION_PLAN.md` 的工作編號與狀態接續。架構與開發流程分別在 `ARCHITECTURE.md`、`CONTRIBUTING.md`，File Browser 專題研究位於 `docs/filebrowser-study/`。
 - 2026-10-27：使用者要求建立可直接依循的 P0–P6 主計畫，包含每份工作內容、預計修改位置、參考文件／原碼及驗收。建立時共 33 份初始工作，皆未開始，起點 P0.1；後續進度以主計畫為準。決策與驗證摘要於實作時分別放 `docs/decisions/`、`docs/validation/`，不要寫入歷史研究證據目錄。
 - 清空前 FileHub 的原碼與測試可從 `77b606bb9bd552a00c5e13c3dc16571623548565` 用 `git show` 讀取，作需求與回歸參考；不代表目前程式存在或舊測試已通過，也不直接恢復整個舊版工作目錄。
-- 根 package.json 為版本來源，P0.1–P0.7 分別為 `0.1.0` 至 `0.7.0`，三個私有 workspace 同版；發行時同步 Docker label、Compose／env image tag，Compose fixture 從根版本讀取。DB schema revision 目前為 13，僅文件變動不增加應用程式版本。
+- 根 package.json 為版本來源，P0.1–P0.7 分別為 `0.1.0` 至 `0.7.0`，三個私有 workspace 同版；發行時同步 Docker label、Compose／env image tag，Compose fixture 從根版本讀取。DB schema revision 目前為 14，僅文件變動不增加應用程式版本。
 - 新實作必須重新處理工作階段撤銷、檔案操作權限、路徑邊界及刪除政策；不能只搬用參考程式外觀。
 
 ## 已確認的新版本需求

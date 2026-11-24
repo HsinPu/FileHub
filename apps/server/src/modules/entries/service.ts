@@ -13,7 +13,7 @@ type Entry = typeof entries.$inferSelect;
 function rootOf(entry: Entry): RootIdentity {
   const ancestors: unknown = JSON.parse(entry.rootAncestors);
   if (!Array.isArray(ancestors) || !ancestors.every((item): item is string => typeof item === 'string')) throw new PublicError('SERVICE_UNAVAILABLE');
-  return { path: entry.rootPath, device: entry.rootDevice, inode: entry.rootInode, ancestors };
+  return { path: entry.rootPath, device: entry.rootDevice, inode: entry.rootInode, ancestors, ...(entry.readOnlyNfs ? { readOnlyNfs: 'path' } : {}) };
 }
 const under = (scope: string, path: string) => scope === '' || scope === path || path.startsWith(`${scope}/`);
 
@@ -48,11 +48,32 @@ export class EntryService {
     }).immediate();
   }
 
+  async enableReadOnlyNfs(entryId: string): Promise<void> {
+    this.ready();
+    const entry = this.database.db.select().from(entries).where(eq(entries.id, entryId)).get();
+    if (!entry) throw new PublicError('NOT_FOUND');
+    if (entry.kind !== 'external' || entry.writable || entry.controlIdentity !== null) throw new PublicError('FORBIDDEN');
+    const root = await inspectRoot(entry.rootPath);
+    if (root.path !== entry.rootPath) throw new PublicError('CONFLICT');
+    const state = await inspectRoot(dirname(this.database.sqlite.name));
+    const opened = await openScoped({ ...root, readOnlyNfs: 'snapshot' }, '');
+    try {
+      this.database.sqlite.transaction(() => {
+        this.ready();
+        const current = this.database.db.select().from(entries).where(eq(entries.id, entryId)).get();
+        if (!current || current.rootPath !== root.path || current.kind !== 'external' || current.writable || current.controlIdentity !== null) throw new PublicError('CONFLICT');
+        const others = this.database.db.select().from(entries).all().filter(other => other.id !== entryId);
+        if (overlaps(root, state) || others.some(other => overlaps(root, rootOf(other)))) throw new PublicError('CONFLICT');
+        this.database.db.update(entries).set({ readOnlyNfs: true }).where(eq(entries.id, entryId)).run();
+      }).immediate();
+    } finally { await opened.close(); }
+  }
+
   list(userId: string): PublicEntry[] {
     const user = this.user(userId);
     const permissions = this.database.db.select().from(grants).where(eq(grants.userId, user.id)).all();
     return this.database.db.select().from(entries).where(eq(entries.enabled, true)).all().flatMap((entry) => {
-      const writable = entry.writable && process.platform === 'linux';
+      const writable = entry.writable && !entry.readOnlyNfs && process.platform === 'linux';
       const scopes = user.role === 'admin' ? [{ path: '', canDownload: true, ...(writable ? { canWrite: true } : {}) }] : permissions.filter((grant) => grant.entryId === entry.id).map((grant) => ({ path: grant.scope, canDownload: grant.canDownload, ...(writable && grant.canWrite ? { canWrite: true } : {}) }));
       return scopes.length ? [{ id: entry.id, label: entry.label, kind: entry.kind, readOnly: !scopes.some((scope) => scope.canWrite), scopes: scopes.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0) }] : [];
     }).sort((a, b) => a.label < b.label ? -1 : a.label > b.label ? 1 : a.id < b.id ? -1 : 1);
@@ -73,8 +94,9 @@ export class EntryService {
     if (!entry) throw new PublicError('NOT_FOUND');
     const allowed = user.role === 'admin' ? [{ scope: '', canDownload: true, canWrite: true }] : this.database.db.select().from(grants).where(and(eq(grants.userId, user.id), eq(grants.entryId, entry.id))).all();
     if (!allowed.length) throw new PublicError('NOT_FOUND');
-    const writable = entry.writable && process.platform === 'linux';
-    const matches = allowed.filter((grant) => under(grant.scope, path) && (capability === 'browse' || (capability === 'download' ? grant.canDownload : entry.writable && grant.canWrite))).sort((a, b) => b.scope.length - a.scope.length);
+    const permitsWrite = entry.writable && !entry.readOnlyNfs;
+    const writable = permitsWrite && process.platform === 'linux';
+    const matches = allowed.filter((grant) => under(grant.scope, path) && (capability === 'browse' || (capability === 'download' ? grant.canDownload : permitsWrite && grant.canWrite))).sort((a, b) => b.scope.length - a.scope.length);
     if (!matches.length) throw new PublicError('FORBIDDEN');
     if (capability === 'write' && process.platform !== 'linux') throw new PublicError('WRITE_UNSUPPORTED');
     const policy = allowed.map(({ scope, canDownload, canWrite }) => ({ scope, canDownload, canWrite: writable && canWrite })).sort((a, b) => a.scope < b.scope ? -1 : a.scope > b.scope ? 1 : 0);
@@ -123,6 +145,7 @@ export class EntryService {
     reauthorize();
     if (!enabled) { this.database.db.update(entries).set({ writable: false }).where(eq(entries.id, entryId)).run(); return; }
     if (process.platform !== 'linux') throw new PublicError('WRITE_UNSUPPORTED');
+    if (entry.readOnlyNfs) throw new PublicError('FORBIDDEN');
     const root = rootOf(entry);
     let identity = entry.controlIdentity;
     if (!identity) {
@@ -145,8 +168,10 @@ export class EntryService {
     }
     // 保存已驗證的 private owner 證據，即使管理者在 FS await 期間被撤權也不能遺失。
     const owned=this.database.db.select().from(entries).where(eq(entries.id,entryId)).get();
-    if(!owned||owned.rootDevice!==entry.rootDevice||owned.rootInode!==entry.rootInode||(owned.controlIdentity!==null&&owned.controlIdentity!==identity))throw new PublicError('CONFLICT');
-    this.database.db.update(entries).set({controlIdentity:identity}).where(eq(entries.id,entryId)).run();
-    this.database.sqlite.transaction(()=>{this.ready();reauthorize();const current=this.database.db.select().from(entries).where(eq(entries.id,entryId)).get();if(!current?.enabled||current.controlIdentity!==identity)throw new PublicError('CONFLICT');this.database.db.update(entries).set({writable:true}).where(eq(entries.id,entryId)).run();}).immediate();
+    if(!owned||owned.readOnlyNfs||owned.rootDevice!==entry.rootDevice||owned.rootInode!==entry.rootInode||(owned.controlIdentity!==null&&owned.controlIdentity!==identity))throw new PublicError('CONFLICT');
+    const saved = this.database.db.update(entries).set({ controlIdentity: identity })
+      .where(and(eq(entries.id, entryId), eq(entries.readOnlyNfs, false))).run();
+    if (!saved.changes) throw new PublicError('CONFLICT');
+    this.database.sqlite.transaction(()=>{this.ready();reauthorize();const current=this.database.db.select().from(entries).where(eq(entries.id,entryId)).get();if(!current?.enabled||current.readOnlyNfs||current.controlIdentity!==identity)throw new PublicError('CONFLICT');this.database.db.update(entries).set({writable:true}).where(eq(entries.id,entryId)).run();}).immediate();
   }
 }

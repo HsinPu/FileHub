@@ -17,6 +17,7 @@ export async function runEntryAdmin(database: FileHubDatabase, args: readonly st
     return database.sqlite.prepare('SELECT id, label, kind, enabled FROM entries ORDER BY label, id').all();
   }
   if (command === 'entry-disable' && values.length === 1 && values[0]) return service.disable(values[0]);
+  if (command === 'entry-nfs-readonly' && values.length === 1 && values[0]) return service.enableReadOnlyNfs(values[0]);
   if (command === 'entry-write' && values.length === 2 && values[0] && ['on', 'off'].includes(values[1] ?? '')) return service.setWritable(values[0], values[1] === 'on');
   if (command === 'entry-grant' && (values.length === 3 || values.length === 4)) {
     const [user, entry, scope, mode = 'download'] = values;

@@ -4,7 +4,7 @@
 
 本文件是新版 FileHub 從 P0 開始的實作順序與進度依據。後續每次開工先選定這裡的一份工作，依指定參考、修改位置及驗收條件完成，再更新狀態並 commit。
 
-建立於 2026-10-27。**P0–P9 已完成 62 份，加上 P10.1–P10.8 共 70 份，P11.1–P11.5 完成後合計 75 份，程式版本 `0.42.4`／schema 13。** P10.8 在隔離環境驗證內網 HTTP 與 `/FileHub/`。本機 8088 的交付版本依 P10.7 為 `0.40.18`。P8 的 [File Browser 全畫面還原](docs/reviews/filebrowser-visual-reference.md)與驗收保留歷史；P9 的[設計研究](docs/reviews/p9-design-review.md)已完成實作與保留資料交付。P10.3 於 2026-11-04 完成視覺驗收及原圖判讀更正；P10.4 已完成正式交付。原始計畫功能對照、最新結果及缺口見[驗收準備稽核](docs/reviews/acceptance-readiness-2026-11-01.md)。歷史功能驗收依 P6.4（本機 `docs/validation/P6.4.md`）及跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
+建立於 2026-10-27。**P0–P9 已完成 62 份，加上 P10.1–P10.8 共 70 份，P11.1–P11.5 完成後合計 75 份，程式版本 `0.43.0`／schema 14。** P10.8 在隔離環境驗證內網 HTTP 與 `/FileHub/`。本機 8088 的交付版本依 P10.7 為 `0.40.18`。P8 的 [File Browser 全畫面還原](docs/reviews/filebrowser-visual-reference.md)與驗收保留歷史；P9 的[設計研究](docs/reviews/p9-design-review.md)已完成實作與保留資料交付。P10.3 於 2026-11-04 完成視覺驗收及原圖判讀更正；P10.4 已完成正式交付。原始計畫功能對照、最新結果及缺口見[驗收準備稽核](docs/reviews/acceptance-readiness-2026-11-01.md)。歷史功能驗收依 P6.4（本機 `docs/validation/P6.4.md`）及跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
 
 ## 計畫放置與使用方式
 
@@ -430,6 +430,14 @@ P11.1–P11.4 於 2026-11-10 完成，P11.5 於 2026-11-11 完成缺陷修正。
 ## Docker 建置維護
 
 2026-11-18 的 `0.42.4` 將正式 Dockerfile 的 Debian APT 來源改為 HTTPS，並提供選用的 `apt_ca_bundle` BuildKit 掛載。Docker Desktop 已完整建置一般路徑及掛入公開根憑證的路徑，隔離 Compose 6 項通過。自訂 CA 的 PEM 路徑由建置環境提供。本機紀錄 `docs/validation/build-0.42.4.md`。[操作指令](README.md#docker-build-與自訂-ca)
+
+## P12 唯讀 NFS 入口依掛載路徑恢復
+
+| 工作 | 修改位置 | 驗收 |
+| --- | --- | --- |
+| P12.1 完成 | scoped storage、入口／管理 CLI、schema 14 migration、完整備份與還原、NFS fixture | 0.43.0。隔離 NFSv3 卸載及可寫掛載回 503。換 device ID 後同一入口與授權恢復，本機入口及完整備份還原通過。本機紀錄 `docs/validation/P12.1.md`。 |
+
+管理員以 CLI 在已有唯讀 NFS 掛載上啟用。模式識別是容器端掛載路徑，單次讀取使用開啟的 fd 與當前 mount ID。部署決定該路徑的來源。[入口與維運](docs/operations/entries.md#唯讀-nfs-入口)
 
 ## 下一次開工入口
 

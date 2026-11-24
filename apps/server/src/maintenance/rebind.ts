@@ -26,6 +26,8 @@ export async function rebindSnapshot(stateDirectory:string,roots:ReadonlyMap<str
     // 所有 FS proof 在交易外完成；只在此原子更新 metadata，保留不明工作的 reservation。
     sqlite.transaction(()=>{
       for(const change of entryChanges)sqlite.prepare('UPDATE entries SET root_path=?,root_device=?,root_inode=?,root_ancestors=?,control_identity=?,writable=? WHERE id=?').run(change.root.path,change.root.device,change.root.inode,JSON.stringify(change.root.ancestors),change.control,Number(change.writable),change.id);
+      // A full restore materializes entry data in new local directories.
+      if(database.revision>=14)sqlite.prepare('UPDATE entries SET read_only_nfs=0 WHERE read_only_nfs=1').run();
       for(const change of trashChanges)sqlite.prepare('UPDATE trash_items SET witness=?,status=?,updated_at=? WHERE id=?').run(change.witness,change.status,now,change.id);
       for(const change of artifactChanges){sqlite.prepare('UPDATE operation_artifacts SET witness=?,state=? WHERE operation_id=?').run(change.witness,change.state,change.id);if(change.review)sqlite.prepare("UPDATE operations SET state='needs_review',lease_until=NULL,updated_at=? WHERE id=?").run(now,change.id);}
       for(const change of shareChanges)sqlite.prepare('UPDATE shares SET device=?,inode=?,birthtime_ns=?,revoked=? WHERE id=?').run(change.device,change.inode,change.birthtime,Number(change.revoked),change.id);

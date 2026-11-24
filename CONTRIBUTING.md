@@ -4,7 +4,7 @@
 
 FileHub 新版已選定 Node.js、TypeScript、Fastify，以及 Vitest 與 Playwright。管理資料庫採 SQLite（WAL）；第一版正式部署為單台 Linux 主機，以 Docker Compose 啟動同一 image 的 `api`、`worker` 兩個服務，各一個實例。開發採小份、可驗證的功能切片：先固定行為與錯誤契約，再實作、驗證並提交。
 
-P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.42.4`／schema 13。P10.8 以隔離環境驗證內網 HTTP 與 `/FileHub/`（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入，Windows 開發唯讀。平台與掛載範圍依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
+P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.43.0`／schema 14。P10.8 以隔離環境驗證內網 HTTP 與 `/FileHub/`（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入，Windows 開發唯讀。平台與掛載範圍依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
 
 H 圖像品牌及 320px 工具列修正見 P10.1（本機 `docs/validation/P10.1.md`），全畫面對齊稽核見 P10.6（本機 `docs/validation/P10.6.md`）。
 
@@ -58,7 +58,7 @@ docs/                       架構、決策、操作說明與研究資料
 
 API 透過 `pnpm build`、`pnpm db:migrate`、`pnpm start:api` 啟動，設定見 [.env.example](.env.example) 與 [README](README.md#設定)。`parseDatabaseConfig` 可單獨供 migration 使用；`parseConfig` 另驗 API 設定。factory 不 listen、不開 DB、缺 probe 預設未就緒；正式 API main 擁有連線，關閉及啟動失敗時釋放。測試注入的 probe 由 fixture 保有資源。
 
-修改 schema 後執行 `pnpm db:generate`，審查 SQL／snapshot／journal 及必要資料轉換；每份 migration 同步更新 schema revision。SQL 固定 LF，已套用檔案不能重寫。runtime 檢查已套用的 hash／時間戳／revision，migration 只接受空 DB 或已知前綴；目前 revision 13 含 identity／entries／grants／write／trash／uploads／operations／shares／preferences，升級須新增保留資料的 fixture。詳細規則見 [P0.3 決策](docs/decisions/P0-persistence.md)及 P1 各份決策。
+修改 schema 後執行 `pnpm db:generate`，審查 SQL／snapshot／journal 及必要資料轉換；每份 migration 同步更新 schema revision。SQL 固定 LF，已套用檔案不能重寫。runtime 檢查已套用的 hash／時間戳／revision，migration 只接受空 DB 或已知前綴；目前 revision 14 含 identity／entries／grants／write／trash／uploads／operations／shares／preferences，升級須新增保留資料的 fixture。詳細規則見 [P0.3 決策](docs/decisions/P0-persistence.md)及 P1 各份決策。
 
 SQLite（WAL）、兩服務部署及工具鏈已定案：Node.js `24.22.1` LTS、better-sqlite3 `13.0.3`、Drizzle ORM `0.45.4`、Drizzle Kit `0.31.11`、pnpm `12.16.0`。Windows 與 Linux image 各自 frozen install／build；完整版本見 [P0 工具鏈決策](docs/decisions/P0-tooling.md)，同 image／跨程序及平台邊界見 P0.5（本機 `docs/validation/P0.5.md`）。
 
@@ -130,7 +130,7 @@ P5 catalog／executor 的 claim、取消、attempt／lease fencing 及 P2 reserv
 
 ### Compose 與備份驗證
 
-發行另執行 `pnpm test:release`，需要當版正式 image 與保留的 `filehub:0.29.0`／`filehub:0.39.1`；舊版啟動、完整快照、schema 10／12→13、偏好與 session 保留、原 image 的隔離回復及未知 DB 拒絕均使用自有 fixture。receipt 只在清理及其他服務身分核對後標成功；操作見[發行流程](docs/operations/release.md)。
+發行另執行 `pnpm test:release`，需要當版正式 image 與保留的 `filehub:0.29.0`／`filehub:0.39.1`；舊版啟動、完整快照、schema 10／12→14、偏好與 session 保留、原 image 的隔離回復及未知 DB 拒絕均使用自有 fixture。receipt 只在清理及其他服務身分核對後標成功；操作見[發行流程](docs/operations/release.md)。
 
 正式基線為 `api`、`worker` 兩個常駐服務，各一實例，使用同一 image 及相容設定；不增加 Redis 或獨立資料庫 server。一次性 migration 是啟動／升級步驟，不是第三個常駐服務。
 
@@ -242,7 +242,7 @@ Coverage 用來發現未測分支；不以單一百分比取代有意義的權�
 
 ## 10. 版本、文件與提交
 
-程式變更依 SemVer 處理：不相容變更新增 MAJOR，向下相容功能新增 MINOR，Bug／相容修正新增 PATCH。根 package.json 作版本來源，目前 `0.42.4`，三個 private workspace 同版；DB schema revision 獨立管理，目前為 13。發行時同步 Docker label、Compose／env 的預設 image tag；Compose fixture 從根版本讀取，`check:project` 核對一致性。純文件不增加版號。
+程式變更依 SemVer 處理：不相容變更新增 MAJOR，向下相容功能新增 MINOR，Bug／相容修正新增 PATCH。根 package.json 作版本來源，目前 `0.43.0`，三個 private workspace 同版；DB schema revision 獨立管理，目前為 14。發行時同步 Docker label、Compose／env 的預設 image tag；Compose fixture 從根版本讀取，`check:project` 核對一致性。純文件不增加版號。
 
 每個切片完成後，同步使用者文件與實際有變更的架構／知識／設計文件，只記錄已驗證、可長期使用的結論。提交說明需涵蓋改變的行為、原因、驗證結果與尚未覆蓋的條件。
 

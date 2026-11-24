@@ -4,7 +4,7 @@
 
 適用 `0.40.16` 的 Linux。技術範圍與配額見[維護決策](../decisions/P6-maintenance.md)。所有範例使用絕對路徑及全新目標；先停止兩服務、其他 DB client、排程管理命令及入口的外部寫入者。NAS 不能停寫時，應先建立涵蓋所需檔案的一致儲存快照，將相符 DB／檔案集合離線處理；不能只傳旗標宣稱一致。
 
-現行 P10.4（本機 `../validation/P10.4.md`） 已交付 0.40.16／schema 13；P8.10 的 0.40.6 保留歷史。目前工具接受已知 schema 10–13 快照，還原預設升至目前 schema，舊 image 回復需對原快照使用 --preserve-schema。0.39.1 不能讀 schema 13；已驗 0.29.0/schema 10 與 0.39.1/schema 12 各自的升級／隔離回復，見 P8.10（本機 `../validation/P8.10.md`）及[相容規則](../decisions/P8-views.md)。
+現行 P10.4（本機 `../validation/P10.4.md`） 已交付 0.40.16／schema 13；P8.10 的 0.40.6 保留歷史。目前工具接受已知 schema 10–14 快照，還原預設升至目前 schema，舊 image 回復需對原快照使用 --preserve-schema。0.39.1 不能讀 schema 13；已驗 0.29.0/schema 10 與 0.39.1/schema 12 各自的升級／隔離回復，見 P8.10（本機 `../validation/P8.10.md`）及[相容規則](../decisions/P8-views.md)。
 
 ## 原生 Linux
 

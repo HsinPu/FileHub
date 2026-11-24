@@ -4,7 +4,7 @@
 
 ## 目前階段
 
-P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.42.4`／schema 13。P10.8 新增內網 HTTP 與 `/FileHub/`，已驗原生核心、Chromium 及隔離 Compose，包含 Linux 瀏覽器分段上傳（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，歷史版本與完整進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入、Windows 開發唯讀，未驗環境依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
+P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.43.0`／schema 14。P10.8 新增內網 HTTP 與 `/FileHub/`，已驗原生核心、Chromium 及隔離 Compose，包含 Linux 瀏覽器分段上傳（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，歷史版本與完整進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入、Windows 開發唯讀，未驗環境依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
 
 2026-11-09 使用者確認 P11 的遠端 FileHub 瀏覽需求，B 為瀏覽器電腦，A 與 C 均安裝 FileHub，B 登入 A 後在同一介面瀏覽 A 與 C 的資料夾及檔案清單。2026-11-10 已完成 P11.1–P11.4，契約見[遠端瀏覽決策](docs/decisions/P11-remote-browsing.md)，設定見[操作文件](docs/operations/remote-browsing.md)。採 C 資料夾分享授權、A 私有來源設定與固定 IP，瀏覽以外的能力另待需求確認。437 項核心、0.42.1 Windows 全套 222 項及 0.42.2 兩平台遠端流程／正式 Compose 均通過（本機 `docs/validation/P11.4.md`）；隔離測試沒有更新原 8088，也不代替實際 A／C 主機網路驗收。
 
@@ -62,7 +62,8 @@ P7.1–P7.9 已完成殼層、工具列、搜尋、選取、導覽、設定、�
 
 ## 後端與測試規範
 
-- 發行使用獨立 `pnpm test:release`（tests/release），要求本版及保留的 0.29.0／0.39.1 images；覆蓋全新安裝、schema 10→13、schema 12→13 的偏好／session 保留與各原 image 快照回復，以及未知 Python DB bytes 保留。receipt 在自有資源清理及其他服務核對後才標成功；不由一般 check 隱性要求 Docker。
+- P12.1 的唯讀 NFS 模式由 CLI 對既有外部入口啟用。入口、授權與容器掛載路徑沿用。Linux 以實際開啟的 fd 查 mount ID 並確認掛載點、NFS 類型和唯讀狀態。完整版備份固定當次身份，還原到本機副本時使用一般入口規則。[NFS 操作](docs/operations/entries.md#唯讀-nfs-入口)
+- 發行使用獨立 `pnpm test:release`（tests/release），要求本版及保留的 0.29.0／0.39.1 images；覆蓋全新安裝、schema 10→14、schema 12→14 的偏好／session 保留與各原 image 快照回復，以及未知 Python DB bytes 保留。receipt 在自有資源清理及其他服務核對後才標成功；不由一般 check 隱性要求 Docker。
 - 唯讀平台的資料夾可因 canShare 而可選；Windows copy／move／ZIP 仍由 capabilities 禁止。測試依實際動作能力斷言，不以 checkbox 是否可選推論寫入權限。
 
 - P6.3 正式 API／worker／admin 持 shared state flock，migration／backup exclusive；DB／FS 最後關閉後才釋放。完整備份另驗全部持久 owner guard，缺失／busy 不當作停機證據；舊 image 與外部寫入仍需操作者停寫。完整維護是 Linux 專用 filehub-full-v1，邊界見 docs/decisions/P6-maintenance.md。
@@ -118,7 +119,7 @@ P7.1–P7.9 已完成殼層、工具列、搜尋、選取、導覽、設定、�
 ## 版本與驗證
 
 - 正式 Dockerfile 在建置階段透過 HTTPS 安裝 Debian 套件。固定 slim base 缺少系統 CA 檔時，使用 Node.js 內建公共根憑證。需要自訂 CA 的建置環境可將主機 CA bundle 以 `apt_ca_bundle` BuildKit secret 傳入，掛載範圍限 APT 步驟。[建置指令](README.md#docker-build-與自訂-ca)
-- 版本來源為根 `package.json`，目前 `0.42.4`；三個私有 workspace 同版，實質程式變更依 SemVer 同步。發行版本亦同步 Docker label、Compose／env 預設 image tag 及 `docker/nfs-fixture.Dockerfile` 的 CI image 預設；fixtures 從根版本取 tag，`check:project` 核對一致性。文件變更不增加版本。
+- 版本來源為根 `package.json`，目前 `0.43.0`；三個私有 workspace 同版，實質程式變更依 SemVer 同步。發行版本亦同步 Docker label、Compose／env 預設 image tag 及 `docker/nfs-fixture.Dockerfile` 的 CI image 預設；fixtures 從根版本取 tag，`check:project` 核對一致性。文件變更不增加版本。
 - 修改文件後檢查相對連結、來源定位、圖表、證據邊界與 `git diff --check`。
 - 更新本檔、`MEMORY.md`、`README.md`，介面知識另同步 `DESIGN.md`；只保留已驗證且可長期使用的資訊。
 - 任務完成後提交本次相關變更；除非使用者另外明確要求，不自動 push。

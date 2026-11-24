@@ -2,7 +2,7 @@
 
 FileHub 是自行部署的網頁檔案管理工具，支援內建儲存與已掛載的外部資料夾。使用瀏覽器管理檔案、分享內容與追蹤背景工作；檔案本體保留在檔案系統，SQLite 只保存管理資料。
 
-目前版本 **0.42.4**，資料庫 schema **13**。每套 FileHub 部署在單台 Linux 主機，以 Docker Compose 啟動同一 image 的 API 與 worker，各一個實例。Windows 原生環境供唯讀開發；寫入功能使用 Linux 容器。
+目前版本 **0.43.0**，資料庫 schema **14**。每套 FileHub 部署在單台 Linux 主機，以 Docker Compose 啟動同一 image 的 API 與 worker，各一個實例。Windows 原生環境供唯讀開發；寫入功能使用 Linux 容器。
 
 ## 主要功能
 
@@ -11,6 +11,7 @@ FileHub 是自行部署的網頁檔案管理工具，支援內建儲存與已掛
 - 詳細列表、圖磚、圖庫、排序、分頁、名稱篩選與有界遞迴搜尋。
 - 單檔下載、安全圖片／純文字／PDF 第一頁預覽。
 - Linux 上的新建資料夾、改名、垃圾桶與還原、分段上傳及重新選檔續傳。
+- Linux 唯讀 NFS 入口可按容器掛載路徑恢復瀏覽。既有入口由管理員啟用，保留入口 ID 與授權。[設定方式](docs/operations/entries.md#唯讀-nfs-入口)
 - 持久背景複製、搬移、ZIP 打包、逐項結果與取消。
 - 檔案／資料夾分享、密碼、到期與撤銷，以及使用者偏好設定。
 - 管理 CLI、健康檢查、停機完整備份與新目標還原。
@@ -56,7 +57,7 @@ docker compose ps -a
 curl --fail http://127.0.0.1:8088/FileHub/health/ready
 ```
 
-這會從原始碼建置本機 `filehub:0.42.4`，先完成 migration，再啟動兩服務。預期 `migrate` 結束碼為 0，API／worker 為 healthy，健康端點回傳 `{"status":"ready"}`。在安裝 FileHub 的機器上開啟 [http://127.0.0.1:8088/FileHub/](http://127.0.0.1:8088/FileHub/)。
+這會從原始碼建置本機 `filehub:0.43.0`，先完成 migration，再啟動兩服務。預期 `migrate` 結束碼為 0，API／worker 為 healthy，健康端點回傳 `{"status":"ready"}`。在安裝 FileHub 的機器上開啟 [http://127.0.0.1:8088/FileHub/](http://127.0.0.1:8088/FileHub/)。
 
 初次安裝**沒有預設帳密**。在互動終端建立管理員，密碼由隱藏提示輸入，至少 15 字元：
 
@@ -78,14 +79,14 @@ docker compose stop api worker
 在專案根目錄執行。啟動前，既有部署先依備份與升級流程停寫，並沿用原本的 Compose `-f` 選項、專案名稱、`.env` 與資料卷。[部署操作](docs/operations/deployment.md)
 
 ```sh
-docker build --platform linux/amd64 -t filehub:0.42.4 .
-FILEHUB_IMAGE=filehub:0.42.4 docker compose up -d --wait --no-build api worker
+docker build --platform linux/amd64 -t filehub:0.43.0 .
+FILEHUB_IMAGE=filehub:0.43.0 docker compose up -d --wait --no-build api worker
 ```
 
 若建置環境需要自訂 CA，將下方的 `/path/to/ca-bundle.pem` 換成建置主機上可讀取的 PEM 憑證檔路徑。建置完成後使用相同的 Compose 指令。
 
 ```sh
-docker build --platform linux/amd64 --secret "id=apt_ca_bundle,src=/path/to/ca-bundle.pem" -t filehub:0.42.4 .
+docker build --platform linux/amd64 --secret "id=apt_ca_bundle,src=/path/to/ca-bundle.pem" -t filehub:0.43.0 .
 ```
 
 APT 透過 HTTPS 連線至 Debian。一般建置使用基礎映像可用的根憑證。指定 CA 時，BuildKit 只將 CA 掛入 APT 安裝步驟。若更換 CA 並要重新驗證下載，在建置指令加 `--no-cache`，因為 CA 內容的變更本身不會使 BuildKit 快取失效。
@@ -94,7 +95,7 @@ APT 透過 HTTPS 連線至 Debian。一般建置使用基礎映像可用的根�
 
 | 設定 | 預設／用途 |
 | --- | --- |
-| `FILEHUB_IMAGE` | `filehub:0.42.4`，三角色共用同一版本 |
+| `FILEHUB_IMAGE` | `filehub:0.43.0`，三角色共用同一版本 |
 | `FILEHUB_BIND_ADDRESS`／`FILEHUB_HTTP_PORT` | 預設 `0.0.0.0:8088`，讓 FileHub 在主機的 IPv4 網路介面接收連線 |
 | `FILEHUB_PUBLIC_ORIGIN` | 本機預設為 `http://127.0.0.1:8088`，隨 `FILEHUB_HTTP_PORT` 調整。從其他電腦登入時設定實際使用的協定、主機與埠 |
 | `FILEHUB_ALLOW_LAN_HTTP` | 預設 `false`。在受信任內網使用 HTTP 登入時設定 `true` |
@@ -111,7 +112,7 @@ APT 透過 HTTPS 連線至 Debian。一般建置使用基礎映像可用的根�
 在 `.env` 設定以下內容，並把 `192.168.1.10` 換成 FileHub 主機的內網 IP。`FILEHUB_PUBLIC_ORIGIN` 填協定、主機和埠，`/FileHub/` 加在瀏覽器網址上。
 
 ```dotenv
-FILEHUB_IMAGE=filehub:0.42.4
+FILEHUB_IMAGE=filehub:0.43.0
 FILEHUB_BIND_ADDRESS=0.0.0.0
 FILEHUB_HTTP_PORT=8088
 FILEHUB_ALLOW_LAN_HTTP=true

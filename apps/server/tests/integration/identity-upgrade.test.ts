@@ -21,7 +21,7 @@ test('revision 7 升級保留 uploads／chunks 與權限，新增空 operations�
     old.prepare('INSERT INTO grants VALUES (?,?,?,1,1)').run(user,entry,'team');
     old.prepare("INSERT INTO upload_sessions(id,user_id,entry_id,parent,name,size,offset,reserved_bytes,created_at,updated_at,expires_at) VALUES (?,?,?,'team','pending.bin',8,4,8,1,1,9999999999999)").run(upload,user,entry);
     old.prepare('INSERT INTO upload_chunks VALUES (?,0,4,?)').run(upload,'a'.repeat(64));
-    before=['users','entries','grants','upload_sessions','upload_chunks'].map(table=>old.prepare(`SELECT * FROM ${table}`).all());
+    before=['users','entries','grants','upload_sessions','upload_chunks'].map(table=>old.prepare(`SELECT *${table === 'entries' ? ', 0 AS read_only_nfs' : ''} FROM ${table}`).all());
   }finally{old.close();}
   f.migrate();const current=f.open();expect(current.isReady()).toBe(true);
   expect(['users','entries','grants','upload_sessions','upload_chunks'].map(table=>current.sqlite.prepare(`SELECT * FROM ${table}`).all())).toEqual(before);
@@ -59,7 +59,7 @@ test('revision 6 升級保留 P2 journal／trash／grant，新增空 upload tabl
     old.prepare('INSERT INTO grants VALUES (?, ?, ?, 1, 1)').run(user, entry, 'team');
     old.prepare("INSERT INTO write_intents (id,user_id,kind,status,owner,generation,resources,payload,created_at,updated_at) VALUES (?,?,'trash','succeeded',?,3,'[]','{}',1,1)").run(intent, user, randomUUID());
     old.prepare("INSERT INTO trash_items (id,entry_id,user_id,original_path,kind,witness,status,mutation_id,created_at,updated_at) VALUES (?, ?, ?, 'team/file', 'file', 'synthetic-witness', 'available', ?, 1, 1)").run(intent, entry, user, intent);
-    before = ['entries', 'grants', 'write_intents', 'trash_items'].map((table) => old.prepare(`SELECT * FROM ${table}`).all());
+    before = ['entries', 'grants', 'write_intents', 'trash_items'].map((table) => old.prepare(`SELECT *${table === 'entries' ? ', 0 AS read_only_nfs' : ''} FROM ${table}`).all());
   } finally { old.close(); }
   f.migrate(); const current = f.open();
   expect(current.isReady()).toBe(true);
@@ -158,7 +158,7 @@ test('revision 5 升級保留 opt-in、grant 與未完成意圖，垃圾桶初�
     old.prepare("INSERT INTO entries (id,label,kind,root_path,root_device,root_inode,root_ancestors,enabled,writable,control_identity) VALUES (?, 'legacy', 'external', 'synthetic-root', '1', '1', '[]', 1, 1, '1:2')").run(entry);
     old.prepare("INSERT INTO grants (user_id,entry_id,scope,can_download,can_write) VALUES (?,?,'team',1,1)").run(user, entry);
     old.prepare("INSERT INTO write_intents (id,user_id,kind,status,owner,generation,resources,payload,created_at,updated_at) VALUES (?,?,'rename','applying',?,2,?,'{}',1,1)").run(intent, user, randomUUID(), JSON.stringify([{ entryId: entry, path: 'team' }]));
-    before = ['entries', 'grants', 'write_intents'].map((table) => old.prepare(`SELECT * FROM ${table}`).all());
+    before = ['entries', 'grants', 'write_intents'].map((table) => old.prepare(`SELECT *${table === 'entries' ? ', 0 AS read_only_nfs' : ''} FROM ${table}`).all());
   } finally { old.close(); }
   f.migrate(); const current = f.open();
   expect(current.isReady()).toBe(true);

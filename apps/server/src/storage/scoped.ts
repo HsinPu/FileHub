@@ -1,9 +1,15 @@
 import { constants, type BigIntStats } from 'node:fs';
-import { lstat, open, realpath, type FileHandle } from 'node:fs/promises';
+import { lstat, open, readFile, realpath, type FileHandle } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { PublicError } from '../plugins/errors.js';
 
-export interface RootIdentity { readonly path: string; readonly device: string; readonly inode: string; readonly ancestors: readonly string[] }
+export interface RootIdentity {
+  readonly path: string;
+  readonly device: string;
+  readonly inode: string;
+  readonly ancestors: readonly string[];
+  readonly readOnlyNfs?: 'path' | 'snapshot';
+}
 export interface ScopedAnchor { readonly path: string; readonly device: string; readonly inode: string; readonly birthtimeNs?: string }
 export interface ScopedResource {
   readonly handle: FileHandle;
@@ -71,6 +77,25 @@ export function overlaps(a: RootIdentity, b: RootIdentity): boolean {
     || a.ancestors.includes(`${b.device}:${b.inode}`) || b.ancestors.includes(`${a.device}:${a.inode}`);
 }
 
+async function mountId(handle: FileHandle): Promise<string> {
+  const info = await readFile(`/proc/self/fdinfo/${handle.fd}`, 'utf8');
+  const id = /^mnt_id:\s*([0-9]+)$/m.exec(info)?.[1];
+  if (!id) throw new PublicError('SERVICE_UNAVAILABLE');
+  return id;
+}
+
+async function assertReadOnlyNfs(id: string, path: string): Promise<void> {
+  const mounts = await readFile('/proc/self/mountinfo', 'utf8');
+  const record = mounts.split('\n').find(line => line.startsWith(id + ' '));
+  const [mount, filesystem] = record?.split(' - ', 2) ?? [];
+  const fields = mount?.split(' ');
+  const target = fields?.[4]?.replace(/\\(040|011|012|134)/g, (_, octal: string) => String.fromCharCode(parseInt(octal, 8)));
+  const type = filesystem?.split(' ')[0];
+  if (target !== path || (type !== 'nfs' && type !== 'nfs4') || !fields?.[5]?.split(',').includes('ro')) {
+    throw new PublicError('SERVICE_UNAVAILABLE');
+  }
+}
+
 export async function openScoped(root: RootIdentity, value: string, internal = false, anchor?: ScopedAnchor): Promise<ScopedResource> {
   const path = relativePath(value, internal);
   if (anchor && (relativePath(anchor.path) !== anchor.path || (anchor.path && path !== anchor.path && !path.startsWith(`${anchor.path}/`)))) throw new PublicError('FORBIDDEN');
@@ -78,20 +103,29 @@ export async function openScoped(root: RootIdentity, value: string, internal = f
   const parts = path === '' ? [] : path.split('/');
   let handle: FileHandle | undefined;
   let rootOpened = false;
+  let nfsMount: string | undefined;
   const snapshots: { path: string; stat: BigIntStats }[] = [];
   const assertRoot = (stat: BigIntStats) => {
-    if (!stat.isDirectory() || String(stat.dev) !== root.device || String(stat.ino) !== root.inode) throw new PublicError('SERVICE_UNAVAILABLE');
+    if (!stat.isDirectory() || (root.readOnlyNfs !== 'path' && (String(stat.dev) !== root.device || String(stat.ino) !== root.inode))) throw new PublicError('SERVICE_UNAVAILABLE');
   };
   try {
+    if (root.readOnlyNfs && process.platform !== 'linux') throw new PublicError('SERVICE_UNAVAILABLE');
     if (process.platform === 'linux') {
       handle = await open(root.path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
+      if (root.readOnlyNfs) {
+        nfsMount = await mountId(handle);
+        await assertReadOnlyNfs(nfsMount, root.path);
+      }
       const rootStat = await handle.stat({ bigint: true });
       assertRoot(rootStat); assertAnchor('', rootStat);
       rootOpened = true;
       for (const [index, part] of parts.entries()) {
         const parent = handle;
-        handle = await open(`/proc/self/fd/${parent.fd}/${part}`, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK | (index < parts.length - 1 ? constants.O_DIRECTORY : 0));
-        await parent.close();
+        handle = undefined;
+        try {
+          handle = await open(`/proc/self/fd/${parent.fd}/${part}`, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK | (index < parts.length - 1 ? constants.O_DIRECTORY : 0));
+        } finally { await parent.close(); }
+        if (nfsMount && await mountId(handle) !== nfsMount) throw new PublicError('FORBIDDEN');
         if (anchor) assertAnchor(parts.slice(0, index + 1).join('/'), await handle.stat({ bigint: true }));
       }
     } else if (process.platform === 'win32') {
@@ -110,6 +144,7 @@ export async function openScoped(root: RootIdentity, value: string, internal = f
     const stat = await owned.stat({ bigint: true });
     if (!stat.isFile() && !stat.isDirectory()) throw new PublicError('FORBIDDEN');
     const verify = async () => {
+      if (nfsMount) await assertReadOnlyNfs(nfsMount, root.path);
       if (process.platform === 'win32') {
         const last = snapshots.at(-1);
         if (!last || !same(last.stat, stat)) throw new PublicError('FORBIDDEN');
