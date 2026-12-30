@@ -4,7 +4,7 @@
 
 新版 FileHub 採 Node.js、TypeScript 與 Fastify，前端使用 React、TypeScript 與 Ant Design；Vitest 負責單元與整合測試，Playwright 負責實際 HTTP 與瀏覽器操作驗證。管理資料庫為 SQLite（WAL），正式部署在單台 Linux 主機，以 Docker Compose 將同一 image 分成 `api`、`worker` 兩個服務。系統同時支援內建儲存及外部既有資料夾／NAS／NFS。
 
-P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.43.0`／schema 14。進度依[主計畫](IMPLEMENTATION_PLAN.md)，環境界線依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。Linux 寫入，Windows 開發唯讀。
+P0–P10 共 70 份工作、P11.1–P11.5 及 P12.1 均已完成，目前程式版本 `0.43.0`／schema 14。進度依[主計畫](IMPLEMENTATION_PLAN.md)，環境界線依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。Linux 寫入，Windows 開發唯讀。
 
 P10.1 新增 H 圖像品牌及 320px 工具列修正。P10.2 依[白色畫布規格](docs/decisions/P10-white-canvas.md)調整集中 theme 與 CSS。本機 8088 依 P10.7 交付 0.40.18（本機 `docs/validation/P10.7.md`）。P10.8 的內網 HTTP 與路徑部署使用同一 schema 13，安裝見[部署操作](docs/operations/deployment.md)。
 
@@ -75,7 +75,7 @@ FileHub/
 └─ docs/                         需求、決策、驗證與 File Browser 研究
 ```
 
-以上為完整預定布局。P0.6 已有 web 的 `main.tsx`、`app/`、`theme/`、`lib/api.ts`、CSS、index.html／Vite 設定、server `plugins/web.ts` 與 `tests/e2e`／Playwright config；先前 worker／lifecycle／persistence 與 Compose 維持。SQL／metadata 在 `apps/server/drizzle/`，單元／整合在 `apps/*/tests/`，TCP 在 `tests/http/`，程序／Compose 在 `tests/system/`。其他功能模組依後續階段建立。
+上圖列出主要目錄。SQL／metadata 在 `apps/server/drizzle/`，完整備份與還原在 `apps/server/src/maintenance/`，Linux 原生檔案操作在 `apps/server/native/`。單元與整合測試在 `apps/*/tests/`。各功能的程式入口與操作文件見[專案導覽](docs/README.md)。
 
 ```mermaid
 flowchart LR
@@ -147,6 +147,8 @@ API 領域參考[改寫藍圖](docs/filebrowser-study/07-filehub-rewrite-bluepri
 兩種類型先共用 filesystem adapter；沒有已確認的雲端物件儲存需求，不預先實作 provider 生態。metadata DB 保存帳號、授權、session、任務、分享等管理資料；原始檔案不轉存成 DB blobs，也不要求第一版先建立完整檔案索引。
 
 所有檔案入口走相同路徑正規化、來源／目的地授權、symlink／junction 與實體範圍檢查。檢查與實際 I/O 間仍有競態，必須依支援平台和本機威脅模型選擇策略並實測；不能宣稱字串 prefix 檢查已提供完整隔離。
+
+**P12.1：唯讀 NFS 的根目錄識別。** 一般入口核對 device 與 inode；管理員可對既有外部入口啟用路徑模式。[scoped.ts](apps/server/src/storage/scoped.ts) 以 Linux 已開啟目錄的 `mnt_id` 查 `/proc/self/mountinfo`，要求掛載點正好是登錄路徑、類型為 `nfs` 或 `nfs4` 且掛載為 `ro`。不符時回 503，不退回底層本機目錄。同一路徑重新掛載可沿用原授權，這項檢查不驗證遠端伺服器身分。完整備份固定當次實體識別，完整還原的本機副本改用一般入口規則；只還原 DB 則保留 NFS 模式。見[操作與限制](docs/operations/entries.md#唯讀-nfs-入口)。
 
 ### 5.1 遠端 FileHub 瀏覽需求
 

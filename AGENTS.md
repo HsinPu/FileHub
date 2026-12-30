@@ -4,7 +4,7 @@
 
 ## 目前階段
 
-P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.43.0`／schema 14。P10.8 新增內網 HTTP 與 `/FileHub/`，已驗原生核心、Chromium 及隔離 Compose，包含 Linux 瀏覽器分段上傳（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，歷史版本與完整進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入、Windows 開發唯讀，未驗環境依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
+P0–P10 共 70 份工作、P11.1–P11.5 及 P12.1 均已完成，目前程式版本 `0.43.0`／schema 14。P10.8 新增內網 HTTP 與 `/FileHub/`，已驗原生核心、Chromium 及隔離 Compose，包含 Linux 瀏覽器分段上傳（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，歷史版本與完整進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入、Windows 開發唯讀，未驗環境依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
 
 2026-11-09 使用者確認 P11 的遠端 FileHub 瀏覽需求，B 為瀏覽器電腦，A 與 C 均安裝 FileHub，B 登入 A 後在同一介面瀏覽 A 與 C 的資料夾及檔案清單。2026-11-10 已完成 P11.1–P11.4，契約見[遠端瀏覽決策](docs/decisions/P11-remote-browsing.md)，設定見[操作文件](docs/operations/remote-browsing.md)。採 C 資料夾分享授權、A 私有來源設定與固定 IP，瀏覽以外的能力另待需求確認。437 項核心、0.42.1 Windows 全套 222 項及 0.42.2 兩平台遠端流程／正式 Compose 均通過（本機 `docs/validation/P11.4.md`）；隔離測試沒有更新原 8088，也不代替實際 A／C 主機網路驗收。
 

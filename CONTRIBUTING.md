@@ -4,7 +4,7 @@
 
 FileHub 新版已選定 Node.js、TypeScript、Fastify，以及 Vitest 與 Playwright。管理資料庫採 SQLite（WAL）；第一版正式部署為單台 Linux 主機，以 Docker Compose 啟動同一 image 的 `api`、`worker` 兩個服務，各一個實例。開發採小份、可驗證的功能切片：先固定行為與錯誤契約，再實作、驗證並提交。
 
-P0–P10 共 70 份工作及 P11.1–P11.5 均已完成，合計 75 份，目前程式版本 `0.43.0`／schema 14。P10.8 以隔離環境驗證內網 HTTP 與 `/FileHub/`（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入，Windows 開發唯讀。平台與掛載範圍依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
+P0–P10 共 70 份工作、P11.1–P11.5 及 P12.1 均已完成，目前程式版本 `0.43.0`／schema 14。P10.8 以隔離環境驗證內網 HTTP 與 `/FileHub/`（本機 `docs/validation/P10.8.md`）。本機 8088 依 P10.7 交付 0.40.18，進度見[主計畫](IMPLEMENTATION_PLAN.md)。Linux 寫入，Windows 開發唯讀。平台與掛載範圍依跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
 
 H 圖像品牌及 320px 工具列修正見 P10.1（本機 `docs/validation/P10.1.md`），全畫面對齊稽核見 P10.6（本機 `docs/validation/P10.6.md`）。
 

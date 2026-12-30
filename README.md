@@ -149,6 +149,8 @@ Linux 首次安裝瀏覽器改用 `node scripts/playwright.mjs install --with-de
 
 ## 操作與設計文件
 
+[專案導覽](docs/README.md)整理了請求流程、儲存位置、程式入口與測試指令。
+
 | 文件 | 用途 |
 | --- | --- |
 | [上傳](docs/operations/uploads.md) | 分段、續傳、到期與取消 |
