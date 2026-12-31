@@ -1,5 +1,7 @@
 # FileHub 專案導覽
 
+介面改版規劃：[B＋C 規格與驗收](design/P13/README.md) · [互動原型](design/P13/FileHub.html)（示意，非現行產品）
+
 FileHub 讓使用者在瀏覽器管理主機上的檔案。**檔案內容以檔案系統為準**；SQLite 保存帳號、授權、工作進度等管理資料。只備份資料庫，無法還原原檔。
 
 第一次安裝請看[快速開始](../README.md)。這頁用來找程式與操作文件；[架構規格](../ARCHITECTURE.md)說明設計理由與限制，[主計畫](../IMPLEMENTATION_PLAN.md)是唯一的工程進度表。
@@ -56,4 +58,4 @@ API（Fastify） ─── 遠端清單 ──→ 另一台 FileHub 的資料夾
 - 連線與畫面：`pnpm test:http` 驗證真實 TCP；`pnpm test:e2e` 驗證瀏覽器操作。
 - 部署與故障：`pnpm test:system`、`pnpm test:compose` 使用隔離資源，不用既有試用資料。正式 NAS、目標瀏覽器和備份還原仍需在實際環境驗收。
 
-本頁依 v0.43.0（`3aef72f`）的原始碼與設定整理，schema 14 對應 [0013_read_only_nfs.sql](../apps/server/drizzle/0013_read_only_nfs.sql)。版本號不代表已部署。查交付時請區分[歷史驗收清單](reviews/acceptance-status-2026-11-04.md)、主計畫中的待修項目與現場測試；`docs/validation/` 是本機紀錄，不隨原始碼發佈。
+本頁依 v0.44.0（[純文字分頁](operations/search-and-preview.md)）的原始碼與設定整理，schema 14 對應 [0013_read_only_nfs.sql](../apps/server/drizzle/0013_read_only_nfs.sql)。版本號不代表已部署。查交付時請區分[歷史驗收清單](reviews/acceptance-status-2026-11-04.md)、主計畫中的待修項目與現場測試；`docs/validation/` 是本機紀錄，不隨原始碼發佈。

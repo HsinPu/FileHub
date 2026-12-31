@@ -2,9 +2,13 @@
 
 > 驗證報告與原始擷取保留本機，未隨原始碼發佈；文中「本機」路徑僅作歷史定位，不能視為新 checkout 已有的證據。
 
+## P13 已選定方向（尚未套用）
+
+[專業 NAS 與極簡檔案管理 B＋C](docs/design/P13/README.md)保留 H 品牌與白色工作區，改用淺灰側欄；手機採雙行清單。這是下一版設計依據，不代表 P10 現況已改。
+
 ## 現況與用途
 
-目前程式版本為 `0.43.0`，P10.1 的 H 品牌與 P10.2 白色畫布依下節規格；8088 已依 P10.7（本機 `docs/validation/P10.7.md`）交付 0.40.18；H 品牌及白底交付歷史見 P10.4（本機 `docs/validation/P10.4.md`）。P0–P8 的 React／Ant Design 介面已交付。P8 依使用者要求還原 File Browser 實際畫面，完整審查、65 張原圖、尺寸與來源見[全畫面參考](docs/reviews/filebrowser-visual-reference.md)；整體驗收與正式交付依 P8.9／P8.10。使用者另要求研究仍不協調的設計並提出 P9；下節核准方向及[獨立預覽](docs/design/P9/README.md)已備妥，**P9.1–P9.9 已完成實作、完整驗收與 8088 保留資料交付**。
+目前程式版本為 `0.44.0`，P10.1 的 H 品牌與 P10.2 白色畫布依下節規格；8088 已依 P10.7（本機 `docs/validation/P10.7.md`）交付 0.40.18；H 品牌及白底交付歷史見 P10.4（本機 `docs/validation/P10.4.md`）。P0–P8 的 React／Ant Design 介面已交付。P8 依使用者要求還原 File Browser 實際畫面，完整審查、65 張原圖、尺寸與來源見[全畫面參考](docs/reviews/filebrowser-visual-reference.md)；整體驗收與正式交付依 P8.9／P8.10。使用者另要求研究仍不協調的設計並提出 P9；下節核准方向及[獨立預覽](docs/design/P9/README.md)已備妥，**P9.1–P9.9 已完成實作、完整驗收與 8088 保留資料交付**。
 
 前端與公開契約的工程邊界依 [ARCHITECTURE.md](ARCHITECTURE.md)，後續實作順序依[主計畫](IMPLEMENTATION_PLAN.md)，測試與實際畫面驗收流程依 [CONTRIBUTING.md](CONTRIBUTING.md)。React／TypeScript／Ant Design、後端與資料安全契約繼續沿用；第三種檢視偏好已依 P8.3 明確變更，P9 不增加新值。
 

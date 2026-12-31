@@ -109,6 +109,7 @@ export async function prepareWorkspace(directory: string, config: { stateDirecto
     async preparePreviews() {
       const preview = join(managedRoot, '預覽'); await mkdir(preview);
       await writeFile(join(preview, '圖片 100%.png'), png()); await writeFile(join(preview, 'document.pdf'), pdf());
+      await writeFile(join(preview, 'pages.log'), '首段' + 'a'.repeat(65529) + '🙂第二段' + 'b'.repeat(200000) + '尾段');
       await writeFile(join(preview, 'attack.html'), '<script>fetch("/canary")</script><img src=x onerror="alert(1)">');
       await writeFile(join(preview, 'broken.pdf'), '%PDF-1.7\ninvalid'); await writeFile(join(preview, 'unknown.bin'), 'unknown');
     },

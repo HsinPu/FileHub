@@ -1,13 +1,13 @@
 name: filehub
 
 x-common: &common
-  image: ${FILEHUB_IMAGE:-filehub:0.43.0}
+  image: ${FILEHUB_IMAGE:-filehub:0.44.0}
   platform: linux/amd64
   pull_policy: never
   user: "1000:1000"
   read_only: true
   cap_drop: [ALL]
-  security_opt: [no-new-privileges:true]
+  security_opt: ["no-new-privileges:true"]
   pids_limit: 128
   mem_limit: 512m
   cpus: 1

@@ -24,6 +24,24 @@ async function fixture() {
   const headers = { cookie: `filehub_session=${login.cookies[0]?.value}` }, url = (path: string) => `/api/entries/${entry.id}/preview/content?${new URLSearchParams({ path })}`;
   return { ...f, db, identity, admin, member, root, entries, entry, files, previews, app, headers, url };
 }
+test('純文字按需讀取，跨頁 UTF-8 不重複、不遺漏，版本改變時停止', async () => {
+  const f = await fixture(), path = 'pages.log';
+  const content = 'a'.repeat(65535) + '🙂' + 'b'.repeat(65531) + '中' + 'c'.repeat(140000);
+  await writeFile(join(f.root, path), content);
+  const { resource } = await f.previews.info(f.admin.id, f.entry.id, path);
+  const get = (page: number) => f.app.inject({ url: `${f.url(path)}&version=${resource.version}&page=${page}`, headers: f.headers });
+  const parts: string[] = [];
+  for (let page = 1; page <= 5; page++) {
+    const res = await get(page);
+    expect(res.statusCode).toBe(200);
+    expect(res.rawPayload.length).toBeLessThanOrEqual(65539);
+    parts.push(res.body);
+  }
+  expect(parts.join('') === content).toBe(true);
+  expect((await get(6)).statusCode).toBe(416);
+  await writeFile(join(f.root, path), 'changed');
+  expect((await get(2)).statusCode).toBe(409);
+});
 test('圖片在隔離子程序轉 JPEG，PDF／文字內容安全政策、Range／HEAD 與下載名', async () => {
   const f = await fixture();
   const image = await f.app.inject({ url: f.url('圖片 100%.png'), headers: f.headers });
@@ -51,7 +69,7 @@ test('browse-only／撤權不能取得原檔或預覽，舊 version／同路徑�
 test('超大／損壞／不支援與 pixel bomb 有界降級；文字必須完整合法 UTF-8', async () => {
   const f = await fixture();
   await writeFile(join(f.root, 'large.txt'), ''); await truncate(join(f.root, 'large.txt'), 262145);
-  expect(await f.previews.info(f.admin.id, f.entry.id, 'large.txt')).toMatchObject({ kind: 'unsupported', reason: 'size' });
+  expect(await f.previews.info(f.admin.id, f.entry.id, 'large.txt')).toMatchObject({ kind: 'text', reason: 'supported' });
   await expect(f.previews.content(f.admin.id, f.entry.id, 'large.txt')).rejects.toMatchObject({ code: 'RESOURCE_LIMIT' });
   await expect(f.previews.content(f.admin.id, f.entry.id, 'broken.png')).rejects.toMatchObject({ code: 'UNSUPPORTED_MEDIA_TYPE' });
   await writeFile(join(f.root, 'bomb.png'), png(20000, 20000, true));

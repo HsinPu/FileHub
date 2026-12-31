@@ -5,7 +5,7 @@
 | 格式 | 上限與呈現 |
 | --- | --- |
 | PNG／JPEG／WebP | 16 MiB、16,000,000 pixels、4 channels、單頁／非動畫；驗 magic 及 decoder 格式，轉成最多 1600×1600 JPEG、輸出 4 MiB |
-| UTF-8 文字 | 256 KiB；固定 extension allowlist、fatal UTF-8 與控制字元驗證；React pre 純文字呈現 HTML／SVG／Markdown／程式碼，不建立內容 DOM 或連結 |
+| UTF-8 文字 | 自 0.44.0 起，網頁依 `page`（從 1 起）每頁讀取 64 KiB，前後最多額外讀 3 與 1 bytes 以識別 UTF-8 邊界，跨界字元歸下一頁。每頁重新檢查授權及版本，Range 相對於該頁，超出頁數回 416；未指定頁碼的舊內容請求仍限 256 KiB。固定 extension allowlist、fatal UTF-8 與控制字元驗證；React pre 純文字呈現 HTML／SVG／Markdown／程式碼，不建立內容 DOM 或連結 |
 | PDF | 16 MiB、header `%PDF-`；本機 PDF.js worker 解析，只畫第一頁 canvas，最多 4,000,000 pixels／長邊 1600，5 秒取消；不建立 annotation、表單、連結、XFA 或 JavaScript viewer |
 | 其他／超限／損壞 | 固定訊息、重試及下載原檔；不將未知內容 inline HTML |
 

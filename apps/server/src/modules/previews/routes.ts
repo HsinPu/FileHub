@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox';
 import type { Static } from 'typebox';
-import { EntryParamsSchema, ResourceQuerySchema, PreviewResponseSchema, ApiErrorResponseSchema } from '@filehub/contracts';
+import { EntryParamsSchema, ResourceQuerySchema, PreviewContentQuerySchema, PreviewResponseSchema, ApiErrorResponseSchema } from '@filehub/contracts';
 import type { IdentityService } from '../identity/service.js';
 import { sessionCookie } from '../identity/routes.js';
 import { byteRange } from '../files/range.js';
@@ -17,11 +17,11 @@ export const previewRoutes: FastifyPluginAsync<{ previews: PreviewService; ident
     const task = previews.info(user, request.params.entryId, request.query.path ?? '', request.query.version, closing.signal); pending.add(task);
     try { const result = await task; identity.authenticate(sessionCookie(request)); return result; } finally { pending.delete(task); }
   });
-  for (const variant of ['preview', 'thumb'] as const) instance.route<{ Params: Static<typeof EntryParamsSchema>; Querystring: Static<typeof ResourceQuerySchema> }>({ method: ['GET', 'HEAD'], url: `/api/entries/:entryId/preview/${variant === 'thumb' ? 'thumbnail' : 'content'}`, exposeHeadRoute: false, schema: { params: EntryParamsSchema, querystring: ResourceQuerySchema, response: errors }, handler: async (request, reply) => {
+  for (const variant of ['preview', 'thumb'] as const) instance.route<{ Params: Static<typeof EntryParamsSchema>; Querystring: Static<typeof PreviewContentQuerySchema> }>({ method: ['GET', 'HEAD'], url: `/api/entries/:entryId/preview/${variant === 'thumb' ? 'thumbnail' : 'content'}`, exposeHeadRoute: false, schema: { params: EntryParamsSchema, querystring: PreviewContentQuerySchema, response: errors }, handler: async (request, reply) => {
     const user = identity.authenticate(sessionCookie(request)).user.id, controller = new AbortController();
     const abort = () => { if (!reply.raw.writableEnded) controller.abort(); };
     request.raw.once('aborted', abort); reply.raw.once('close', abort);
-    const task = previews.content(user, request.params.entryId, request.query.path ?? '', request.query.version, AbortSignal.any([closing.signal, controller.signal]), variant); pending.add(task);
+    const task = previews.content(user, request.params.entryId, request.query.path ?? '', request.query.version, AbortSignal.any([closing.signal, controller.signal]), variant, request.query.page ? Number(request.query.page) : undefined); pending.add(task);
     try {
       const result = await task; identity.authenticate(sessionCookie(request));
       const size = result.bytes.length;

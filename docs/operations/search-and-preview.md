@@ -13,6 +13,6 @@
 
 瀏覽名稱的權限不等於取得內容。原檔下載、預覽與縮圖都需要目前 download grant；撤權、停用帳號／入口或來源消失後不能從 cache 取回內容。不能開啟 symlink 或 `.filehub` 私有內容。
 
-預覽限制：PNG／JPEG／WebP 8-bit 單張 16 MiB／16 MP、非動畫；UTF-8 文字 256 KiB；PDF 16 MiB。需要完整 PDF、特殊字型、動畫或其他格式時下載原檔。文字中的 HTML／SVG／Markdown／程式碼不執行，也不轉為可互動 HTML。
+預覽限制：PNG／JPEG／WebP 8-bit 單張 16 MiB／16 MP、非動畫；UTF-8 文字按需分頁（每頁約 64 KiB，跨頁字元放在下一頁）。使用下方按鈕前後翻頁或直接到開頭、結尾。只保留當頁，瀏覽器搜尋也只搜尋當頁。若檔案已更新，請重新整理清單後再開啟；PDF 16 MiB。需要完整 PDF、特殊字型、動畫或其他格式時下載原檔。文字中的 HTML／SVG／Markdown／程式碼不執行，也不轉為可互動 HTML。
 
 API 使用 32 項／16 MiB 記憶體 LRU，重啟後自動按需重建；預留 cache volume 此版不寫入。沒有背景預生成或需要恢復的轉檔工作。故障排查與測試邊界見[預覽政策](../decisions/P4-previews.md)、[縮圖決策](../decisions/P4-thumbnails.md)及P4.4 驗證（本機 `../validation/P4.4.md`）。

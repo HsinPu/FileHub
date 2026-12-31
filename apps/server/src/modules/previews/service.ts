@@ -1,6 +1,6 @@
 import { extname } from 'node:path';
 import { createHash } from 'node:crypto';
-import type { PreviewResponse } from '@filehub/contracts';
+import { TEXT_PAGE_BYTES, type PreviewResponse } from '@filehub/contracts';
 import { fingerprint, type FileService } from '../files/service.js';
 import { PublicError } from '../../plugins/errors.js';
 import { renderImage } from './renderer.js';
@@ -24,8 +24,7 @@ export class PreviewService {
         else if (image ? imageMagic : header.toString('ascii', 0, 5) === '%PDF-') { kind = image ? 'image' : 'pdf'; reason = 'supported'; }
         else reason = 'invalid';
       } else if (['.txt','.md','.log','.csv','.json','.yaml','.yml','.xml','.html','.htm','.svg','.js','.ts','.css','.py','.sh'].includes(extension)) {
-        if (size > PREVIEW_LIMITS.text) reason = 'size';
-        else { kind = 'text'; reason = 'supported'; }
+        kind = 'text'; reason = 'supported';
       }
       return { ...opened, info: { resource: opened.resource, kind, reason } satisfies PreviewResponse };
     } catch (error) { await opened.close(); throw error; }
@@ -34,7 +33,7 @@ export class PreviewService {
     const opened = await this.open(user, entry, path, version, signal);
     try { return opened.info; } finally { await opened.close(); }
   }
-  async content(user: string, entry: string, path: string, version?: string, signal?: AbortSignal, variant: 'preview' | 'thumb' = 'preview') {
+  async content(user: string, entry: string, path: string, version?: string, signal?: AbortSignal, variant: 'preview' | 'thumb' = 'preview', page?: number) {
     if (this.active >= PREVIEW_LIMITS.active) throw new PublicError('SERVICE_UNAVAILABLE');
     this.active++;
     let opened: Awaited<ReturnType<PreviewService['open']>> | undefined;
@@ -43,6 +42,18 @@ export class PreviewService {
       if (opened.info.kind === 'unsupported' || variant === 'thumb' && opened.info.kind !== 'image') throw new PublicError(opened.info.reason === 'size' ? 'RESOURCE_LIMIT' : 'UNSUPPORTED_MEDIA_TYPE');
       const source = opened;
       const size = source.resource.size ?? 0;
+      let start = 0, end = size;
+      if (page !== undefined) {
+        if (source.info.kind !== 'text') throw new PublicError('UNSUPPORTED_MEDIA_TYPE');
+        if (!Number.isSafeInteger(page) || page < 1 || page > Math.max(1, Math.ceil(size / TEXT_PAGE_BYTES))) {
+          throw new PublicError('RANGE_NOT_SATISFIABLE');
+        }
+        // Both adjacent pages move a split character to the following page.
+        start = Math.max(0, (page - 1) * TEXT_PAGE_BYTES - 3);
+        end = Math.min(size, page * TEXT_PAGE_BYTES + 1);
+      } else if (source.info.kind === 'text' && size > PREVIEW_LIMITS.text) {
+        throw new PublicError('RESOURCE_LIMIT');
+      }
       let bytes: Buffer, cacheKey: string | undefined, hit = false;
       if (source.info.kind === 'image') {
         const hash = createHash('sha256'); let position = 0;
@@ -58,8 +69,23 @@ export class PreviewService {
         bytes = cached ?? await renderImage(source.handle, size, variant, signal, digest);
       }
       else {
-        bytes = Buffer.alloc(size); let read = 0;
-        while (read < size) { if (signal?.aborted) throw new PublicError('SERVICE_UNAVAILABLE'); const next = await source.handle.read(bytes, read, Math.min(65536, size - read), read); if (!next.bytesRead) throw new PublicError('CONFLICT'); read += next.bytesRead; }
+        bytes = Buffer.alloc(end - start); let read = 0;
+        while (read < bytes.length) {
+          if (signal?.aborted) throw new PublicError('SERVICE_UNAVAILABLE');
+          const next = await source.handle.read(bytes, read, Math.min(65536, bytes.length - read), start + read);
+          if (!next.bytesRead) throw new PublicError('CONFLICT');
+          read += next.bytesRead;
+        }
+        if (page !== undefined) {
+          const boundary = (offset: number) => {
+            if (offset >= size) return bytes.length;
+            let index = offset - start;
+            while (index > 0 && (bytes.readUInt8(index) & 0xc0) === 0x80) index--;
+            if (offset - start - index > 3) throw new PublicError('UNSUPPORTED_MEDIA_TYPE');
+            return index;
+          };
+          bytes = bytes.subarray(boundary((page - 1) * TEXT_PAGE_BYTES), boundary(page * TEXT_PAGE_BYTES));
+        }
         if (source.info.kind === 'text') {
           try { const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); if ([...text].some((char) => char.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(char))) throw new Error(); }
           catch { throw new PublicError('UNSUPPORTED_MEDIA_TYPE'); }

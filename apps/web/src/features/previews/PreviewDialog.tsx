@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Modal, Spin } from 'antd';
-import { PreviewResponseSchema, type ResourceMetadata } from '@filehub/contracts';
+import { TEXT_PAGE_BYTES, PreviewResponseSchema, type ResourceMetadata } from '@filehub/contracts';
 import { useResource } from '../../lib/useResource.js';
 import { errorText } from '../../lib/client.js';
 import { ApiClientError } from '../../lib/api.js';
@@ -20,10 +20,28 @@ export function PreviewDialog({ entry, resource, onExpired, onCancel }: { entry:
     {info.loading && <p role="status"><Spin size="small"/> 正在檢查預覽。</p>}
     {!!info.error && <Alert type="error" title={errorText(info.error)}/>}
     {info.value?.kind === 'unsupported' && <Alert type="info" title={info.value.reason === 'size' ? '檔案超過預覽上限，請下載原檔。' : '目前無法預覽此格式或內容，請下載原檔。'}/>}
-    {open && info.value && info.value.kind !== 'unsupported' && <PreviewContent key={`${resource.version}:${attempt}`} url={`${base}/content?${query}`} kind={info.value.kind} name={resource.name} onExpired={onExpired}/>}
+    {open && info.value && info.value.kind !== 'unsupported' && <PagedPreview key={`${entry}:${resource.path}:${resource.version}:${attempt}`} size={info.value.resource.size ?? 0} url={`${base}/content?${query}`} kind={info.value.kind} name={resource.name} onExpired={onExpired}/>}
   </Modal>;
 }
-function PreviewContent({ url, kind, name, onExpired }: { url: string; kind: 'image' | 'text' | 'pdf'; name: string; onExpired(): void }) {
+type ContentProps = { url: string; kind: 'image' | 'text' | 'pdf'; name: string; onExpired(): void };
+
+function PagedPreview({ size, ...props }: ContentProps & { size: number }) {
+  const [page, setPage] = useState(1);
+  if (props.kind !== 'text') return <PreviewContent {...props}/>;
+  const pages = Math.max(1, Math.ceil(size / TEXT_PAGE_BYTES));
+  return <>
+    <PreviewContent key={page} {...props} url={`${props.url}&page=${page}`} preserveBom={page > 1}/>
+    {pages > 1 && <nav className="text-pages" aria-label="純文字分頁">
+      <Button size="small" aria-label="第一頁" disabled={page === 1} onClick={() => setPage(1)}>«</Button>
+      <Button size="small" disabled={page === 1} onClick={() => setPage(page - 1)}>上一頁</Button>
+      <span aria-live="polite">{page} / {pages}</span>
+      <Button size="small" disabled={page === pages} onClick={() => setPage(page + 1)}>下一頁</Button>
+      <Button size="small" aria-label="最後一頁" disabled={page === pages} onClick={() => setPage(pages)}>»</Button>
+    </nav>}
+  </>;
+}
+
+function PreviewContent({ url, kind, name, onExpired, preserveBom = false }: ContentProps & { preserveBom?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<{ text?: string; image?: string; ready?: boolean; error?: string }>({});
   useEffect(() => {
@@ -31,7 +49,7 @@ function PreviewContent({ url, kind, name, onExpired }: { url: string; kind: 'im
     void (async () => {
       const { bytes, mime } = await previewBytes(url, controller.signal);
       if (controller.signal.aborted) return;
-      if (kind === 'text' && mime === 'text/plain') setState({ text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), ready: true });
+      if (kind === 'text' && mime === 'text/plain') setState({ text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: preserveBom }).decode(bytes), ready: true });
       else if (kind === 'image' && mime === 'image/jpeg') { objectUrl = URL.createObjectURL(new Blob([bytes], { type: mime })); setState({ image: objectUrl }); }
       else if (kind === 'pdf' && mime === 'application/pdf' && canvas.current) { await drawPdf(bytes, canvas.current, controller.signal); if (!controller.signal.aborted) setState({ ready: true }); }
       else throw new Error();
@@ -41,7 +59,7 @@ function PreviewContent({ url, kind, name, onExpired }: { url: string; kind: 'im
       else setState({ error: '預覽載入失敗或內容不支援。可重試預覽或下載原檔。' });
     });
     return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [url, kind, onExpired]);
+  }, [url, kind, onExpired, preserveBom]);
   return <div className={`preview-content kind-${kind}`}>
     {!state.ready && !state.error && <p role="status"><Spin size="small"/> 正在載入預覽。</p>}
     {state.error && <Alert type="warning" title={state.error}/>}

@@ -1,6 +1,28 @@
 import { test, expect } from './fixtures.js';
 import { login, accountAction } from './actions.js';
 
+test('大型純文字只抓目前頁，可回上一頁及跳最後一頁', async ({ page, workspaceData }) => {
+  await workspaceData.preparePreviews();
+  await page.goto(`/?entry=${workspaceData.managed}&path=${encodeURIComponent('預覽')}`); await login(page);
+  const requests: (string | null)[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith('/preview/content')) requests.push(url.searchParams.get('page'));
+  });
+  await page.getByRole('button', { name: '預覽 pages.log', exact: true }).click();
+  const text = page.getByLabel('純文字預覽');
+  await expect(text).toBeVisible();
+  expect((await text.textContent())?.startsWith('首段')).toBe(true);
+  expect(requests).toEqual(['1']);
+  await page.getByRole('button', { name: '下一頁', exact: true }).last().click();
+  await expect(text).toContainText('🙂第二段');
+  await page.getByRole('button', { name: '上一頁', exact: true }).last().click();
+  await expect(text).toContainText('首段');
+  await page.getByRole('button', { name: '最後一頁' }).last().click();
+  await expect(text).toContainText('尾段');
+  expect(requests).toEqual(['1', '2', '1', '5']);
+});
+
 test('安全預覽圖片／文字／PDF，Escape 返回焦點；HTML／PDF 腳本不執行', async ({ page, workspaceData }, info) => {
   await workspaceData.preparePreviews();
   let dialogs = 0, canary = 0;
