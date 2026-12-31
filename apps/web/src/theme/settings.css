@@ -1,0 +1,24 @@
+/* P14: local navigation belongs to settings, not to the file sidebar. */
+.settings-page { max-width: 1140px; }
+.settings-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
+.settings-title .management-buttons .ant-btn:last-child { width: auto; padding-inline: 12px; }
+.settings-title h1 { margin: 0; font-size: 24px; font-weight: 600; }
+.settings-center { display: grid; grid-template-columns: 166px minmax(0,1fr); align-items: start; gap: 24px; }
+.settings-content { min-width: 0; }
+.settings-center .settings-navigation { display: grid; gap: 4px; padding: 6px; border-radius: 12px; background: #f5f7fa; }
+.settings-center .settings-navigation a { display: flex; align-items: center; padding: 10px 16px; min-height: 44px; border: 0; border-radius: 8px; color: var(--fh-workspace-ink); text-decoration: none; }
+.settings-center .settings-navigation a:hover { background: #e9eef5; }
+.settings-center .settings-navigation a[aria-current=page] { color: #174b99; background: #e0ebff; font-weight: 600; }
+.settings-content .settings-save-status { display: flex; align-items: center; height: 26px; margin: 0; color: var(--fh-secondary); font-size: 14px; }
+.settings-feedback { position: fixed; inset: 12px 12px auto; margin: auto; max-width: 440px; z-index: 1200; pointer-events: none; }
+.settings-feedback .ant-alert { box-shadow: 0 4px 18px #1221391a; }
+.settings-info { margin-top: 18px; font-size: 14px; line-height: 1.7; color: var(--fh-secondary); }
+.settings-info summary { cursor: pointer; min-height: 44px; padding-block: 10px; color: var(--fh-workspace-ink); }
+.settings-info ul { padding-left: 20px; }
+.settings-content .settings-form { min-width: 0; }
+@media (max-width: 960px) {
+  .settings-center { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .settings-center .settings-navigation { grid-template-columns: repeat(auto-fit,minmax(min(120px,100%),1fr)); }
+  .settings-center .settings-navigation a { justify-content: center; padding: 8px; }
+  .settings-title { margin-bottom: 12px; }
+}

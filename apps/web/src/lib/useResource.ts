@@ -22,5 +22,11 @@ export function useResource<T extends TSchema>(url: string | null, schema: T, on
     return () => { controller.abort(); };
   }, [url, schema, key, onExpired,retainOnReload]);
   const reload = useCallback(() => { setRevision((value) => value + 1); }, []);
-  return { ...(state?.key === key ? state : {}), ...(retainOnReload&&state?.url===url&&state.value?{value:state.value}:{}), loading: !!url && state?.key !== key, reload };
+  const replace = useCallback((value: Static<T>) => {
+    if (!url) return;
+    // A read started before the successful write must not overwrite its response.
+    generation.current += 1;
+    setState({ key, url, value });
+  }, [key, url]);
+  return { replace, ...(state?.key === key ? state : {}), ...(retainOnReload&&state?.url===url&&state.value?{value:state.value}:{}), loading: !!url && state?.key !== key, reload };
 }

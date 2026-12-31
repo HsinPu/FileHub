@@ -22,7 +22,7 @@ test('一般帳號唯讀工作區及個人設定維持一致導覽且不讀取�
   await page.goto(`/?entry=${workspaceData.external}&path=team`);await login(page,'member');
   await expect(page.getByText('shared.txt',{exact:true})).toBeVisible();await expect((await fileAction(page,'上傳'))).toBeDisabled();
   await page.screenshot({path:info.outputPath('workspace-member.png'),animations:'disabled'});const before=await workspaceData.snapshot();
-  await openSettings(page);await expect(page.getByRole('link',{name:'帳號管理',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'儲存與授權',exact:true})).toHaveCount(0);
+  await openSettings(page);await expect(page.getByRole('link',{name:'帳號管理',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'儲存空間',exact:true})).toHaveCount(0);
   await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:info.outputPath('settings-member.png'),fullPage:true,animations:'disabled'});
   expect(adminReads).toEqual([]);await page.getByRole('button',{name:'返回檔案',exact:true}).click();await expect(page.getByText('shared.txt',{exact:true})).toBeVisible();expect(await workspaceData.snapshot()).toBe(before);
 });

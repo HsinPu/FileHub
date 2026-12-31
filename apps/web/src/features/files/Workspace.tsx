@@ -40,7 +40,7 @@ type Navigate = (next: Location, replace?: boolean) => void;
 const home = (location: Location, entry: PublicEntry, path = entry.scopes[0]?.path ?? ''): Location => ({ ...location, view: 'files', entry: entry.id, path, filter: '', page: 1, version: '' });
 
 export function Workspace({ session, onExpired, onLogout, loggingOut, logoutError }: { session: SessionResponse; onExpired(message?:string): void; onLogout(): void; loggingOut: boolean; logoutError?: string }) {
-  const preferences=useResource('/api/settings',PreferencesSchema,onExpired,true);
+  const preferences = useResource('/api/settings', PreferencesSchema, onExpired, true);
   const { location, navigate, registerGuard, canLeave } = useLocation();
   const entries = useResource('/api/entries', EntriesResponseSchema, onExpired);
   const current = entries.value?.entries.find((entry) => entry.id === location.entry);
@@ -65,6 +65,18 @@ export function Workspace({ session, onExpired, onLogout, loggingOut, logoutErro
   }, [entries.value, location, navigate]);
   const selectedScope = current?.scopes.filter((scope) => !scope.path || location.path === scope.path || location.path.startsWith(`${scope.path}/`)).sort((a, b) => b.path.length - a.path.length)[0]?.path ?? '';
   const privatePage = location.view ?? 'files';
+  const pageSize = preferences.value?.pageSize ?? 50;
+  const [listingSize, setListingSize] = useState<number>();
+  const waitingForSize = location.page > 1 && preferences.loading && !preferences.value;
+  const resetPage = location.page > 1 && !waitingForSize && (
+    (listingSize !== undefined && listingSize !== pageSize) || (location.page - 1) * pageSize > 5000
+  );
+  // 等離開設定後才替換分頁，避免儲存途中觸發離頁確認或改寫有效的深層連結。
+  useEffect(() => {
+    if (waitingForSize) return;
+    if (privatePage === 'files' && resetPage) navigate({ ...location, page: 1, version: '' }, true);
+    else if (privatePage === 'files' || listingSize === undefined) setListingSize(pageSize);
+  }, [privatePage, location, navigate, waitingForSize, resetPage, listingSize, pageSize]);
   const showFiles = () => navigate({ ...location, view: 'files' });
   const managementNavigation=<ManagementNavigation location={location} administrator={session.user.role==='admin'} canTrash={Boolean(current && current.kind !== 'remote')} navigate={navigate}/>;
   const previousPage = useRef(`${privatePage}:${location.section}`);
@@ -74,7 +86,7 @@ export function Workspace({ session, onExpired, onLogout, loggingOut, logoutErro
         {operationState.notice && (!operationState.open || Boolean(destination)) && <Alert className="operation-notice" type="info" showIcon title={operationState.notice} closable onClose={() => operations.dismissNotice()}/>}
         {operationState.clipboard && <div className="operation-clipboard" role="region" aria-label="檔案剪貼簿"><span>{operationState.clipboard.kind === 'move' ? '待搬移' : '待複製'}：{operationState.clipboard.label}，{operationState.clipboard.sources.length} 項</span><div><Button disabled={operationState.creating} onClick={() => setDestination(operationState.clipboard)}>選擇目的地</Button><Button disabled={operationState.creating} onClick={() => operations.clearClipboard()}>清除剪貼簿</Button></div></div>}
         {destination && <DestinationDialog controller={operations} clipboard={destination} entries={entries.value?.entries ?? []} current={{entry:location.entry,path:location.path}} onClose={() => setDestination(undefined)} onExpired={onExpired}/>}
-        {privatePage === 'settings' ? <SettingsPage navigation={managementNavigation} session={session} location={location} navigate={navigate} registerGuard={registerGuard} onExpired={onExpired} onPasswordChanged={() => onExpired('密碼已更新，請重新登入。')} onChanged={() => { entries.reload(); preferences.reload(); setUploadRevision(value => value + 1); }} onBack={showFiles}/> : privatePage === 'shares' ? <ShareManagementPage navigation={managementNavigation} csrf={session.csrfToken} registerGuard={registerGuard} onExpired={onExpired} onBack={showFiles}/> : entries.loading ? <Loading text="正在取得儲存入口"/> : entries.error ? <Failure error={entries.error} retry={entries.reload}/> : !entries.value?.entries.length ? <EmptyState description="目前沒有可存取的入口，請聯絡管理員。"/> : !current ? <Failure error={new ApiClientError('http', 404, 'NOT_FOUND')} retry={entries.reload}/> : privatePage === 'trash' ? current.kind === 'remote' ? <><EmptyState description="遠端入口提供資料夾與檔案清單瀏覽。"/><Button onClick={showFiles}>返回檔案</Button></> : <TrashPage navigation={managementNavigation} key={current.id} entry={current} csrf={session.csrfToken} onExpired={onExpired} onBack={showFiles}/> : <FilePanel key={href(location)} preferredView={preferences.value?.defaultView??'list'} pageSize={preferences.value?.pageSize??50} entry={current} location={location} navigate={navigate} onExpired={onExpired} refreshEntries={entries.reload} csrf={session.csrfToken} uploads={uploads} operations={operations} uploadRevision={uploadRevision}/>}
+        {privatePage === 'settings' ? <SettingsPage navigation={managementNavigation} session={session} location={location} navigate={navigate} registerGuard={registerGuard} onExpired={onExpired} onPasswordChanged={() => onExpired('密碼已更新，請重新登入。')} preferences={preferences} onPreferencesSaved={preferences.replace} onChanged={() => { entries.reload(); setUploadRevision(value => value + 1); }} onBack={showFiles}/> : privatePage === 'shares' ? <ShareManagementPage navigation={managementNavigation} csrf={session.csrfToken} registerGuard={registerGuard} onExpired={onExpired} onBack={showFiles}/> : entries.loading ? <Loading text="正在取得儲存入口"/> : entries.error ? <Failure error={entries.error} retry={entries.reload}/> : !entries.value?.entries.length ? <EmptyState description="目前沒有可存取的入口，請聯絡管理員。"/> : !current ? <Failure error={new ApiClientError('http', 404, 'NOT_FOUND')} retry={entries.reload}/> : privatePage === 'trash' ? current.kind === 'remote' ? <><EmptyState description="遠端入口提供資料夾與檔案清單瀏覽。"/><Button onClick={showFiles}>返回檔案</Button></> : <TrashPage navigation={managementNavigation} key={current.id} entry={current} csrf={session.csrfToken} onExpired={onExpired} onBack={showFiles}/> : waitingForSize || resetPage ? <Loading text="正在載入目錄"/> : <FilePanel key={href(location)} preferredView={preferences.value?.defaultView??'list'} pageSize={pageSize} entry={current} location={location} navigate={navigate} onExpired={onExpired} refreshEntries={entries.reload} csrf={session.csrfToken} uploads={uploads} operations={operations} uploadRevision={uploadRevision}/>}
   </WorkspaceShell>;
 }
 function Loading({ text }: { text: string }) { return <div className="files-feedback" role="status"><Spin size="small"/><span>{text}，請稍候。</span></div>; }
@@ -101,7 +113,12 @@ function FilePanel({ preferredView,pageSize,entry, location, navigate, onExpired
   const [download, setDownload] = useState<{ pending: boolean; message?: string; error?: string }>({ pending: false });
   const lifecycle = useRef<AbortController | null>(null);
   useEffect(() => { const controller = new AbortController(); lifecycle.current = controller; return () => { controller.abort(); }; }, []);
-  const value = listing.value;
+  // 瀏覽器歷史可能保留舊的每頁筆數所對應的頁碼。
+  const outsideListing = location.page > 1 && listing.value !== undefined && (location.page - 1) * pageSize >= listing.value.total;
+  useEffect(() => {
+    if (outsideListing) navigate({ ...location, page: 1, version: '' }, true);
+  }, [outsideListing, location, navigate]);
+  const value = outsideListing ? undefined : listing.value;
   const operationState = useSyncExternalStore(operations.subscribe, operations.getSnapshot);
   useEffect(() => { if (value) operations.validateListing(entry.id, value, !location.filter && value.total <= value.items.length); }, [entry.id, value, location.filter, operations]);
   const selectedPaths = value?.version === selected.version ? selected.paths : [];
@@ -160,7 +177,7 @@ function FilePanel({ preferredView,pageSize,entry, location, navigate, onExpired
     {trash && <TrashDialog entry={entry.id} source={trash} csrf={csrf} onExpired={onExpired} onCancel={() => { setTrash(undefined); }} onDone={() => { setTrash(undefined); refresh(); }}/>}
     {dialog && <WriteDialog entry={entry.id} parent={location.path} {...(dialog.source ? { source: dialog.source } : {})} csrf={csrf} onExpired={onExpired} onCancel={() => { setDialog(undefined); }} onDone={() => { setDialog(undefined); refresh(); }}/>}
     {download.error && <Alert type="error" showIcon title={download.error}/>}{download.message && <p className="download-feedback" role="status">{download.message}</p>}
-    {!recursive && (listing.loading ? <Loading text="正在載入目錄"/> : listing.error ? <Failure error={listing.error} retry={refresh}/> : value && <>
+    {!recursive && (listing.loading || outsideListing ? <Loading text="正在載入目錄"/> : listing.error ? <Failure error={listing.error} retry={refresh}/> : value && <>
       <FileListing entry={entry.id} value={value} view={view} selected={selectedPaths} selecting={selecting || selectedPaths.length>0} onSelected={paths => {setSelecting(true);setSelected({ version: value.version, paths });}} onMenu={openMenu} sort={location.sort} direction={location.direction} onSort={sort=>navigate({...location,sort,direction:sort===location.sort && location.direction==='asc'?'desc':'asc',page:1,version:''})} open={open} preview={setPreview} onExpired={onExpired}/>
       {value.total > pageSize && <Pagination className="file-pagination" current={location.page} pageSize={pageSize} total={value.total} showSizeChanger={false} responsive onChange={(page) => { navigate({ ...location, page, version: value.version }); }}/>}<p className="listing-note">僅顯示此層內容。檔案可能由其他程式更新，重新整理可取得最新列表。</p>
     </>)}

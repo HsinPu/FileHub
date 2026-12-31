@@ -31,7 +31,7 @@ test('儲存中阻擋側欄與登出，失敗保留草稿；整頁重新整理�
   await page.route('**/api/settings', async route => { if (route.request().method() !== 'POST') { await route.continue(); return; } enter(); await gate; await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({code:'SERVICE_UNAVAILABLE',message:'fixture',requestId:'settings-busy'}) }).catch(() => {}); });
   try {
     await page.getByRole('button', { name: '儲存偏好', exact: true }).click(); await entered;
-    await page.getByRole('navigation',{name:'管理分類',exact:true}).getByRole('link',{name:'分享管理',exact:true}).click();await expect(page).toHaveURL(/view=settings/);
+    await page.getByRole('navigation',{name:'管理分類',exact:true}).getByRole('link',{name:'帳號管理',exact:true}).click();await expect(page).toHaveURL(/view=settings/);
     await (await navigationAction(page, '檔案')).click(); await expect(page).toHaveURL(/view=settings/);
     await (await accountAction(page, '登出')).click(); expect(deletes).toBe(0);
     await expect(page.getByText('正在儲存，完成後才能離開。', { exact: true })).toBeVisible();
@@ -49,7 +49,7 @@ test('member 管理設定深連結拒絕且不讀管理資料；可返回個人�
   page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/admin')) administrativeReads++; });
   await page.goto(`/?view=settings&section=storage&entry=${workspaceData.external}&path=team`); await login(page,'member');
   await expect(page.getByText('沒有權限開啟這個設定分類', {exact:true})).toBeVisible();
-  await expect(page.getByRole('navigation',{name:'管理分類',exact:true}).getByRole('link')).toHaveCount(3);
+  await expect(page.getByRole('navigation',{name:'管理分類',exact:true}).getByRole('link')).toHaveCount(1);
   expect(administrativeReads).toBe(0); expect((await page.request.get('/api/admin')).status()).toBe(403);
   await page.getByRole('button',{name:'前往個人設定',exact:true}).click();
   await expect(page.getByLabel('預設檢視',{exact:true})).toBeVisible(); await page.reload();
@@ -67,7 +67,7 @@ test('跨設定分類與返回檔案不重建上傳控制器，也不重送建�
   await page.route('**/api/uploads/*/content',async route=>{chunks++;enter();await gate;await route.continue().catch(()=>{});});
   try {
     await page.getByLabel('選擇上傳檔案',{exact:true}).setInputFiles({name:'跨設定頁.txt',mimeType:'text/plain',buffer:Buffer.from('settings lifecycle canary')}); await entered;
-    await openSettings(page); await page.getByRole('link',{name:'帳號管理',exact:true}).click(); await expect(page.getByLabel('新帳號',{exact:true})).toBeVisible();
+    await openSettings(page); await page.getByRole('link',{name:'帳號管理',exact:true}).click(); await expect(page.getByRole('heading',{name:'帳號與角色',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'返回檔案',exact:true}).click(); release(); await openTasks(page);
     await expect(page.getByRole('region',{name:'上傳面板',exact:true}).getByText('已完成',{exact:true})).toBeVisible();
     expect(creates).toBe(1);expect(chunks).toBe(1);

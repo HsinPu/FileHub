@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { appHref } from '../../lib/paths.js';
 
-export type SettingsSection = 'personal' | 'accounts' | 'storage';
+export type SettingsSection = 'personal' | 'accounts' | 'storage' | 'grants';
 export type PrivateView = 'files' | 'settings' | 'shares' | 'trash';
 export interface Location { entry: string; path: string; sort: 'name' | 'size' | 'modifiedAt'; direction: 'asc' | 'desc'; page: number; version: string; filter?: string; view?: PrivateView; section?: SettingsSection }
 export function parseLocation(search: string): Location {
@@ -9,7 +9,7 @@ export function parseLocation(search: string): Location {
   const sort = query.get('sort'), direction = query.get('direction'), version = query.get('version') ?? '', page = Number(query.get('page') ?? 1), section = query.get('section'), view = query.get('view');
   return { entry: query.get('entry') ?? '', path: query.get('path') ?? '', sort: sort === 'size' || sort === 'modifiedAt' ? sort : 'name', direction: direction === 'desc' ? 'desc' : 'asc',
     page: Number.isInteger(page) && page >= 1 && page <= 201 && /^[a-f0-9]{64}$/.test(version) ? page : 1, version, filter: (query.get('filter') ?? '').slice(0, 128),
-    view: view === 'settings' || view === 'shares' || view === 'trash' ? view : 'files', section: section === 'accounts' || section === 'storage' ? section : 'personal' };
+    view: view === 'settings' || view === 'shares' || view === 'trash' ? view : 'files', section: section === 'accounts' || section === 'storage' || section === 'grants' ? section : 'personal' };
 }
 export function href(location: Location): string {
   const query = new URLSearchParams({ entry: location.entry, path: location.path, sort: location.sort, direction: location.direction });

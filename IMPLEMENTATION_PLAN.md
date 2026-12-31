@@ -4,7 +4,7 @@
 
 本文件是新版 FileHub 從 P0 開始的實作順序與進度依據。後續每次開工先選定這裡的一份工作，依指定參考、修改位置及驗收條件完成，再更新狀態並 commit。
 
-建立於 2026-10-27。**P0–P9 已完成 62 份，加上 P10.1–P10.8 共 70 份，再加上 P11.1–P11.5 與 P12.1，合計完成 76 份，程式版本 `0.45.0`／schema 14。** P10.8 在隔離環境驗證內網 HTTP 與 `/FileHub/`。本機 8088 的交付版本依 P10.7 為 `0.40.18`。P8 的 [File Browser 全畫面還原](docs/reviews/filebrowser-visual-reference.md)與驗收保留歷史；P9 的[設計研究](docs/reviews/p9-design-review.md)已完成實作與保留資料交付。P10.3 於 2026-11-04 完成視覺驗收及原圖判讀更正；P10.4 已完成正式交付。原始計畫功能對照、最新結果及缺口見[驗收準備稽核](docs/reviews/acceptance-readiness-2026-11-01.md)。歷史功能驗收依 P6.4（本機 `docs/validation/P6.4.md`）及跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
+建立於 2026-10-27。**P0–P9 已完成 62 份，加上 P10.1–P10.8 共 70 份，再加上 P11.1–P11.5 與 P12.1，合計完成 76 份，程式版本 `0.46.0`／schema 14。** P10.8 在隔離環境驗證內網 HTTP 與 `/FileHub/`。本機 8088 的交付版本依 P10.7 為 `0.40.18`。P8 的 [File Browser 全畫面還原](docs/reviews/filebrowser-visual-reference.md)與驗收保留歷史；P9 的[設計研究](docs/reviews/p9-design-review.md)已完成實作與保留資料交付。P10.3 於 2026-11-04 完成視覺驗收及原圖判讀更正；P10.4 已完成正式交付。原始計畫功能對照、最新結果及缺口見[驗收準備稽核](docs/reviews/acceptance-readiness-2026-11-01.md)。歷史功能驗收依 P6.4（本機 `docs/validation/P6.4.md`）及跨階段矩陣（本機 `docs/validation/P6-matrix.md`）。
 
 ## 計畫放置與使用方式
 
@@ -452,6 +452,12 @@ P11.1–P11.4 於 2026-11-10 完成，P11.5 於 2026-11-11 完成缺陷修正。
 | P13.4 閱讀器 | `PreviewDialog`、預覽樣式 | 字級、行寬與翻頁；檢查 P12.2 讀取量、還原焦點及其他媒體預覽。 |
 | P13.5 其他頁面 | `auth`、`PublicShell`、`shares`、`trash`、`settings`、`uploads`、`tasks`、`operations` | 統一登入、公開分享、管理頁、對話框與進度；匿名頁不得顯示私人導覽。 |
 | P13.6 驗收 | `tests/e2e`、使用文件 | 三尺寸對照及權限回歸，列明未驗環境、回退方式；不自動部署。 |
+
+## P14 設定中心（0.46.0 本機完成）
+
+- 偏好儲存採單次回應，固定狀態行與浮動通知；調整頁容量後修正回檔案及歷史越界。
+- 桌機分欄、窄版換行，帳號、儲存與目錄權限清單分離，側邊編輯。系統資訊唯讀，外觀及上傳／預覽／背景工作參數管理不在本次 API 範圍。
+- [設定操作](docs/operations/settings.md)；本機 `docs/validation/P14.md` 記錄 51 項前端單元測試及 48 項瀏覽器回歸。未部署，正式 NAS、Linux 寫入與實機驗收另計。
 
 ## 下一次開工入口
 

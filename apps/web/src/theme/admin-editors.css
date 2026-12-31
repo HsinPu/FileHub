@@ -1,0 +1,52 @@
+/* Responsive administration lists; wrap at the available panel width. */
+.admin-list { min-width: 0; container-type: inline-size; }
+.admin-heading, .admin-list ul:not(.ant-pagination) > li, .admin-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-heading, .admin-list ul:not(.ant-pagination) > li { justify-content: space-between; }
+.admin-heading h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600; }
+.admin-list p, .admin-editor p { margin: 8px 0 16px; color: var(--fh-secondary); line-height: 1.6; }
+.admin-list ul:not(.ant-pagination) { list-style: none; padding: 0; margin: 0; }
+.admin-list ul:not(.ant-pagination) > li { padding: 14px 0; border-top: 1px solid var(--fh-divider); }
+.admin-list .ant-pagination { justify-content: center; margin-top: 12px; }
+.admin-identity {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-identity strong { font-size: 15px; font-weight: 600; }
+.admin-identity > span { color: var(--fh-secondary); }
+.admin-identity > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-actions { min-width: 0; }
+.admin-actions .ant-btn { padding-inline: 12px; }
+.admin-editor .admin-actions { justify-content: flex-end; }
+.admin-editor .settings-form {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.admin-editor .settings-form > * { min-width: 0; max-width: 100%; }
+.admin-editor .settings-form > .ant-btn-dangerous { justify-self: start; margin-top: 16px; }
+.admin-editor .ant-drawer-body { overscroll-behavior: contain; }
+.admin-editor :is(button.ant-btn, input, select):focus-visible { outline: 2px solid var(--fh-primary); outline-offset: 3px; }
+.admin-editor .ant-input-affix-wrapper:has(> input:focus-visible) { outline: 2px solid var(--fh-primary); outline-offset: -2px; }
+.admin-editor .ant-input-affix-wrapper > input:focus-visible { outline: none; }
+.admin-editor .ant-drawer-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+@container (max-width: 540px) {
+  .admin-identity { flex-basis: 100%; }
+  .admin-actions { gap: 6px; }
+  .admin-actions .ant-btn { padding-inline: 8px; }
+}
+@media (max-width: 736px) {
+  .admin-list .ant-btn, .admin-editor .ant-btn, .admin-editor .settings-form > :is(.ant-input, .ant-input-affix-wrapper, select, .ant-checkbox-wrapper) { min-height: 44px; }
+  .admin-editor .settings-form :is(input, select) { font-size: 16px; }
+  .admin-editor .ant-drawer-body { padding: 16px; }
+}
