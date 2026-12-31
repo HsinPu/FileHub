@@ -30,8 +30,10 @@ export function WriteDialog({ entry, parent, source, csrf, onExpired, onCancel, 
     } catch (failure) { if (alive.current) { if (failure instanceof ApiClientError && failure.status === 401) onExpired(); else setError(errorText(failure)); } }
     finally { if (alive.current) setPending(false); }
   };
+  const unchanged = name === source?.name;
+  const invalid = !name || unchanged || name === '.' || name === '..' || /[/\\]/.test(name);
   const submit = async () => {
-    if (!directory.value || !name || pending || attempt) return;
+    if (!directory.value || invalid || pending || attempt) return;
     const id = browserUuid(); setAttempt(id); setPending(true); setError(undefined);
     try {
       const value = await api(`/api/entries/${entry}/${source ? 'rename' : 'directories'}`, MutationResponseSchema, { method: 'POST', csrf,
@@ -47,11 +49,12 @@ export function WriteDialog({ entry, parent, source, csrf, onExpired, onCancel, 
   };
   return <Modal centered width={400} className="file-action-dialog" open={open} title={title} onCancel={() => { setOpen(false); }} afterClose={() => { if (completed.current) onDone(); else onCancel(); }} keyboard={!pending} closable={!pending} maskClosable={!pending}
     afterOpenChange={(opened) => { if (opened) input.current?.focus({ cursor: 'all' }); }}
-    footer={<><Button onClick={() => { setOpen(false); }} disabled={pending}>取消</Button>{attempt ? <Button onClick={() => { void result(attempt); }} disabled={pending} loading={pending} aria-label="查詢操作結果">查詢操作結果</Button> : <Button type="primary" aria-label={`確認${title}`} loading={pending} disabled={!name || pending || !directory.value} onClick={() => { void submit(); }}>確認{title}</Button>}</>}>
+    footer={<><Button onClick={() => { setOpen(false); }} disabled={pending}>取消</Button>{attempt ? <Button onClick={() => { void result(attempt); }} disabled={pending} loading={pending} aria-label="查詢操作結果">查詢操作結果</Button> : <Button type="primary" aria-label={`確認${title}`} loading={pending} disabled={invalid || pending || !directory.value} onClick={() => { void submit(); }}>確認{title}</Button>}</>}>
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }} className="write-form">
       <p className="subtle">位置：{parent || '入口根目錄'}。同名項目會保留，操作不會覆寫。</p>
-      <label htmlFor="write-name">{source ? '新名稱' : '資料夾名稱'}</label><Input id="write-name" ref={input} value={name} maxLength={255} disabled={pending || Boolean(attempt)} onChange={(event) => { setName(event.target.value); }} autoComplete="off"/>
-      {directory.loading && <Spin size="small"/>}{Boolean(directory.error) && <Alert type="error" title={errorText(directory.error)}/>}
+      <label htmlFor="write-name">{source ? '新名稱' : '資料夾名稱'}</label><Input aria-describedby="write-guidance" id="write-name" ref={input} value={name} maxLength={255} disabled={pending || Boolean(attempt)} onChange={(event) => { setName(event.target.value); }} autoComplete="off"/>
+      <small id="write-guidance" className="subtle" aria-live="polite">{unchanged ? '請輸入不同的名稱。' : name && invalid ? '請輸入單一名稱，不含路徑。' : source ? `原名稱：${source.name}` : '請輸入資料夾名稱。'}</small>
+      {directory.loading && <Spin size="small"/>}{Boolean(directory.error) && <Alert type="error" title={errorText(directory.error)} action={<Button disabled={pending} onClick={directory.reload}>重試</Button>}/>}
       {error && <Alert type="error" title={error} showIcon/>}
     </form>
   </Modal>;

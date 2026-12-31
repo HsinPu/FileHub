@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Pagination, Spin } from 'antd';
+import { Alert, Button, Input, Pagination, Spin } from 'antd';
 import { ListingResponseSchema, type PublicEntry } from '@filehub/contracts';
 import { useResource } from '../../lib/useResource.js';
 import { errorText } from '../../lib/client.js';
@@ -12,11 +12,16 @@ export function DestinationBrowser({entry,path,active,busy,onPick,onExpired}:{en
   const [scope,setScope]=useState(initial),[location,setLocation]=useState({path:under(initial,path)?path:initial,page:1,version:''});
   const query=new URLSearchParams({path:location.path,limit:'50',offset:String((location.page-1)*50),sort:'name',direction:'asc'});if(location.page>1)query.set('version',location.version);
   const listing=useResource(active?`/api/entries/${entry.id}/files?${query}`:null,ListingResponseSchema,onExpired);
-  const browse=(next:string)=>{if(!busy&&under(scope,next)){setLocation({path:next,page:1,version:''});onPick(next);}};
+  const [filter,setFilter]=useState('');
+  const folders=listing.value?.items.filter(resource=>resource.kind==='directory'&&resource.canBrowse) ?? [];
+  const matches=folders.filter(resource=>resource.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  const browse=(next:string)=>{if(!busy&&under(scope,next)){setFilter('');setLocation({path:next,page:1,version:''});onPick(next);}};
   return <section className="destination-browser" aria-label="瀏覽目的地資料夾">
-    {scopes.length>1&&<><label htmlFor="destination-scope">可寫入範圍</label><select id="destination-scope" value={scope} disabled={busy} onChange={event=>{const next=event.target.value;setScope(next);setLocation({path:next,page:1,version:''});onPick(next);}}>{scopes.map(item=><option value={item.path} key={item.path}>{item.path||'入口根目錄'}</option>)}</select></>}
-    <div className="destination-navigation"><Button type="text" aria-label="目的地上一層" title="目的地上一層" disabled={busy||location.path===scope} onClick={()=>browse(location.path.split('/').slice(0,-1).join('/'))}><ToolIcon name="back"/></Button><Button type="text" disabled={busy} onClick={()=>browse(scope)}>授權根目錄</Button><Button type="text" disabled={busy||path===location.path||!under(scope,path)} onClick={()=>{if(under(scope,path))setLocation({path,page:1,version:''});}}>顯示輸入路徑</Button></div>
+    {scopes.length>1&&<><label htmlFor="destination-scope">可寫入範圍</label><select id="destination-scope" value={scope} disabled={busy} onChange={event=>{const next=event.target.value;setScope(next);setFilter('');setLocation({path:next,page:1,version:''});onPick(next);}}>{scopes.map(item=><option value={item.path} key={item.path}>{item.path||'入口根目錄'}</option>)}</select></>}
+    <div className="destination-navigation"><Button type="text" aria-label="目的地上一層" title="目的地上一層" disabled={busy||location.path===scope} onClick={()=>browse(location.path.split('/').slice(0,-1).join('/'))}><ToolIcon name="back"/></Button><Button type="text" disabled={busy} onClick={()=>browse(scope)}>授權根目錄</Button><Button type="text" disabled={busy||path===location.path||!under(scope,path)} onClick={()=>{setFilter('');if(under(scope,path))setLocation({path,page:1,version:''});}}>顯示輸入路徑</Button></div>
     <p className="destination-current" role="status">目前位置：{location.path||'入口根目錄'}</p>
-    {listing.loading?<p role="status"><Spin size="small"/> 正在讀取目的地資料夾。</p>:listing.error?<Alert type="error" title={errorText(listing.error)} action={<Button onClick={()=>{setLocation({...location,page:1,version:''});listing.reload();}}>重試</Button>}/>:<><ul className="destination-folders">{listing.value?.items.filter(resource=>resource.kind==='directory'&&resource.canBrowse).map(resource=><li key={resource.path}><Button type="text" disabled={busy} aria-label={`目的地資料夾 ${resource.name}`} onClick={()=>browse(resource.path)}><ToolIcon name="files"/><span>{resource.name}</span></Button></li>)}</ul>{listing.value&&!listing.value.items.some(resource=>resource.kind==='directory'&&resource.canBrowse)&&<p className="subtle">此頁沒有可瀏覽的子資料夾。</p>}{listing.value&&listing.value.total>50&&<Pagination aria-label="目的地目錄分頁" size="small" current={location.page} pageSize={50} total={listing.value.total} showSizeChanger={false} onChange={page=>setLocation({...location,page,version:listing.value?.version??''})}/>}</>}
+    {path!==location.path&&<p role="status" className="destination-override">送出位置：{path||'入口根目錄'}</p>}
+    <Input aria-label="篩選本頁資料夾" placeholder="篩選本頁資料夾" allowClear value={filter} disabled={busy} onChange={event=>setFilter(event.target.value)}/>
+    {listing.loading?<p role="status"><Spin size="small"/> 正在讀取目的地資料夾。</p>:listing.error?<Alert type="error" title={errorText(listing.error)} action={<Button onClick={()=>{setLocation({...location,page:1,version:''});listing.reload();}}>重試</Button>}/>:<><ul className="destination-folders">{matches.map(resource=><li key={resource.path}><Button type="text" disabled={busy} aria-label={`目的地資料夾 ${resource.name}`} onClick={()=>browse(resource.path)}><ToolIcon name="files"/><span>{resource.name}</span></Button></li>)}</ul>{listing.value&&!folders.length&&<p className="subtle">此頁沒有可瀏覽的子資料夾。</p>}{folders.length>0&&!matches.length&&<p role="status">本頁沒有符合的資料夾。</p>}{listing.value&&listing.value.total>50&&<Pagination aria-label="目的地目錄分頁" size="small" current={location.page} pageSize={50} total={listing.value.total} showSizeChanger={false} disabled={busy} onChange={page=>{setFilter('');setLocation({...location,page,version:listing.value?.version??''});}}/>}</>}
   </section>;
 }

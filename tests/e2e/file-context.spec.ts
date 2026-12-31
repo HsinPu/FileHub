@@ -9,7 +9,7 @@ test('局部情境操作、三模式淡底選取與手機底部列不遮最後�
   for(const mode of ['list','mosaic','thumbnails'] as const){
     await chooseView(page,mode);const selected=mode==='list'?page.locator('tr.file-selected').first():page.locator('.thumbnail-card.selected').first();
     await expect(selected).toBeVisible();await expect(mode==='list'?selected.locator('td').first():selected).toHaveCSS('background-color','rgb(234, 241, 251)');
-    const text=selected.locator(mode==='list'?'.folder-link':'.thumbnail-name');await expect(text).toHaveCSS('color','rgb(32, 40, 50)');
+    const text=selected.locator(mode==='list'?'.folder-link':'.thumbnail-name');await expect(text).toHaveCSS('color','rgb(32, 45, 66)'); // P13 工作區 --fh-workspace-ink，非舊版全域文字色。
     await page.screenshot({path:info.outputPath(`selected-${mode}.png`),animations:'disabled'});
   }
   await chooseView(page,'list');
@@ -24,4 +24,24 @@ test('右鍵與鍵盤功能相同、Escape 回焦點、Space 選取及搜尋返�
   const more=page.getByRole('button',{name:'更多所選操作',exact:true});await more.click();await expect(more).toHaveAttribute('aria-expanded','true');await expect(page.getByRole('menuitem',{name:'分享所選項目',exact:true})).toBeEnabled();await page.keyboard.press('Escape');await expect(more).toHaveAttribute('aria-expanded','false');await expect(more).toBeFocused();
   const original=page.url();await (await searchInput(page)).fill('未送出');await expect(page.getByRole('main')).toHaveAttribute('inert','');await expect(page.getByLabel('搜尋名稱',{exact:true})).toBeFocused();await page.screenshot({path:info.outputPath('search-expanded.png'),animations:'disabled'});await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'搜尋檔案',exact:true})).toBeFocused();expect(page.url()).toBe(original);await expect(page.getByRole('main')).not.toHaveAttribute('inert','');
   await (await fileAction(page,'選取項目')).click();
+});
+
+test('長按開啟操作，不誤開檔案；多選只提供批次操作', async ({ page, workspaceData }) => {
+  await page.goto(`/?entry=${workspaceData.managed}`); await login(page);
+  const row = page.locator('tr[data-row-key="readme.txt"]');
+  await row.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 4, isPrimary: true, bubbles: true });
+  const menu = page.getByRole('menu', { name: '檔案操作' });
+  await expect(menu).toBeVisible();
+  await row.dispatchEvent('pointerup', { pointerType: 'touch', pointerId: 4, bubbles: true });
+  await row.locator('.folder-link').dispatchEvent('click', { detail: 1, bubbles: true });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(row.getByRole('button', {name:'更多操作 readme.txt'})).toBeFocused();
+  await selectFile(page, '文件');
+  const tools = page.getByRole('group', { name: '選取操作', exact: true });
+  await expect(tools.getByText('已選取 2 項')).toBeVisible();
+  await expect(tools.getByRole('button', {name:'分享所選項目'})).toHaveCount(0);
+  await tools.getByRole('button', { name: '更多所選操作' }).click();
+  await expect(page.getByRole('menuitem', {name:'建立 ZIP'})).toBeVisible();
+  await expect(page.getByRole('menuitem', {name:'重新命名'})).toHaveCount(0);
 });

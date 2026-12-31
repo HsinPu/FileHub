@@ -1,0 +1,18 @@
+/* File commands and their portals only. */
+.resource-menu.file-actions-popup { overscroll-behavior: contain; padding: 6px; border-radius: 12px; }
+.file-actions-popup.resource-menu > button { padding-inline: 10px; gap: 12px; border-radius: 7px; }
+.file-actions-popup > button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.file-actions-popup.resource-menu > button.danger { border-top: 1px solid var(--fh-border); margin-top: 4px; }
+.file-action-dialog #write-guidance, .file-destination .destination-override { overflow-wrap: anywhere; }
+.file-destination .destination-override { padding: 8px; background: var(--fh-selected); color: var(--fh-text); }
+.file-destination .destination-folders { overscroll-behavior: contain; }
+.file-destination .destination-folders .ant-btn > span { min-width: 0; }
+.file-destination .destination-current { padding-block: 4px; }
+@media (pointer: coarse) {
+  .file-table tr[data-row-key], .file-tiles .thumbnail-card { -webkit-touch-callout: none; user-select: none; }
+}
+@media (max-width: 736px) {
+  .files-shell .file-table .name-heading { gap: 10px; }
+  .selection-actions[data-batch="true"] > .action-copy, .selection-actions[data-batch="true"] > .action-archive { display: inline-flex; }
+  .file-destination .destination-browser .ant-input-affix-wrapper { padding-block: 0; }
+}
