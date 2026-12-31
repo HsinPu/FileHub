@@ -7,9 +7,11 @@ import { joinUploadPath, planSelection, uploadRelativePath } from './model.js';
 
 export interface UploadTarget { entryId: string; label: string; parent: string }
 type Phase = 'queued' | 'preparing' | 'uploading' | 'verifying' | 'completed' | 'error' | 'resume' | 'cancelled' | 'cancelling';
-export interface UploadJob { id: string; target: UploadTarget; path: string; size: number; offset: number; sent: number; phase: Phase; file?: File | undefined; session?: UploadResponse; message?: string | undefined; createAttempted?: boolean }
+export interface UploadJob { id: string; target: UploadTarget; path: string; size: number; offset: number; sent: number; phase: Phase; file?: File | undefined; session?: UploadResponse; message?: string | undefined; createAttempted?: boolean; invalidSelection?: boolean; started?: { time: number; offset: number } }
 interface Snapshot { jobs: readonly UploadJob[]; notice?: string }
-const active = (phase: Phase) => ['preparing', 'uploading', 'verifying', 'cancelling'].includes(phase);
+export function canRetryUpload(job: UploadJob) {
+  return !job.invalidSelection && ['error', 'resume'].includes(job.phase) && (!job.session || job.session.canResume);
+}
 export class UploadController {
   private snapshot: Snapshot = { jobs: [] };
   private listeners = new Set<() => void>();
@@ -23,10 +25,13 @@ export class UploadController {
   private update(id: string, patch: Partial<UploadJob>) { this.emit({ ...this.snapshot, jobs: this.snapshot.jobs.map((job) => job.id === id ? { ...job, ...patch } : job) }); }
   private failed(error: unknown) { if (error instanceof ApiClientError && error.status === 401) { this.dispose(); this.expired(); } }
   dispose() { this.lifetime.abort(); this.running?.controller.abort(); this.listeners.clear(); this.snapshot = { jobs: [] }; }
+  rejectDrop() {
+    this.emit({ ...this.snapshot, notice: '請只拖放檔案。若要保留資料夾階層，請改選「上傳資料夾」。' });
+  }
   enqueue(files: readonly File[], folder: boolean, target: UploadTarget) {
     const retained = this.snapshot.jobs.filter((job) => !['completed', 'cancelled'].includes(job.phase));
     if (files.length + retained.length > 100) { this.emit({ ...this.snapshot, notice: '上傳面板一次最多保留 100 個項目，請分批選取。' }); return; }
-    const jobs = planSelection(files, folder, target.parent).map(({ file, path, error }): UploadJob => ({ id: browserUuid(), target, path, size: file.size, offset: 0, sent: 0, phase: error ? 'error' : 'queued', file, ...(error ? { message: error } : {}) }));
+    const jobs = planSelection(files, folder, target.parent).map(({ file, path, error }): UploadJob => ({ id: browserUuid(), target, path, size: file.size, offset: 0, sent: 0, phase: error ? 'error' : 'queued', ...(error ? { message: error, invalidSelection: true } : { file }) }));
     this.emit({ jobs: [...retained, ...jobs] }); this.pump();
   }
   async load(target: UploadTarget) {
@@ -92,10 +97,11 @@ export class UploadController {
       prefix += chunk.length;
     }
     if (prefix !== session.offset) throw new Error('伺服器上傳紀錄不完整，請聯絡管理員。');
+    const started = { time: performance.now(), offset: session.offset };
     while (session.offset < session.size) {
       signal.throwIfAborted(); const offset = session.offset, bytes = job.file.slice(offset, offset + UPLOAD_LIMITS.chunkBytes), hash = await hashBlob(bytes);
       signal.throwIfAborted();
-      this.update(job.id, { phase: 'uploading', offset, sent: offset });
+      this.update(job.id, { phase: 'uploading', started, offset, sent: offset });
       session = await sendChunk(job.id, offset, bytes, hash, this.csrf, signal, (sent) => { this.update(job.id, { sent: offset + sent }); });
       if (session.id !== job.id || session.offset !== offset + bytes.size) throw new ApiClientError('invalid_response');
       this.update(job.id, { session, offset: session.offset, sent: session.offset });
@@ -113,16 +119,23 @@ export class UploadController {
   private complete(id: string, session: UploadResponse) { this.update(id, { session, phase: 'completed', offset: session.size, sent: session.size, file: undefined, message: '已驗證並發布。' }); this.published(); }
   retry(id: string, file?: File) {
     if (this.running?.id === id) return;
-    const job = this.snapshot.jobs.find((item) => item.id === id); if (!job || active(job.phase)) return;
+    const job = this.snapshot.jobs.find((item) => item.id === id); if (!job || !canRetryUpload(job)) return;
     if (!file && !job.file) return;
     this.cancelled.delete(id); this.update(id, { ...(file ? { file } : {}), phase: 'queued', message: undefined }); this.pump();
   }
   async check(id: string) {
-    try { const session = await api(`/api/uploads/${id}`, UploadResponseSchema, { signal: this.lifetime.signal }); if (session.state === 'completed') this.complete(id, session); else this.update(id, { session, offset: session.offset, sent: session.offset, message: `伺服器狀態：${session.state === 'open' ? '可續傳' : session.state === 'needs_review' ? '需要管理員確認' : '尚未完成'}。` }); }
-    catch (error) { if (!this.lifetime.signal.aborted) { this.failed(error); this.update(id, { message: errorText(error) }); } }
+    const job = this.snapshot.jobs.find(item => item.id === id);
+    if (!job || job.invalidSelection || !['resume', 'error'].includes(job.phase)) return;
+    const current = () => this.snapshot.jobs.includes(job);
+    try {
+      const session = await api(`/api/uploads/${id}`, UploadResponseSchema, { signal: this.lifetime.signal });
+      if (!current()) return;
+      if (session.id !== id || session.entryId !== job.target.entryId) throw new ApiClientError('invalid_response');
+      if (session.state === 'completed') this.complete(id, session); else this.update(id, { session, offset: session.offset, sent: session.offset, message: `伺服器狀態：${session.state === 'open' ? '可續傳' : session.state === 'needs_review' ? '需要管理員確認' : '尚未完成'}。` }); }
+    catch (error) { if (!this.lifetime.signal.aborted) { this.failed(error); if (current()) this.update(id, { message: errorText(error) }); } }
   }
   async cancel(id: string) {
-    const job = this.snapshot.jobs.find((item) => item.id === id); if (!job || ['completed', 'cancelled'].includes(job.phase)) return;
+    const job = this.snapshot.jobs.find((item) => item.id === id); if (!job || ['completed', 'cancelled', 'cancelling'].includes(job.phase)) return;
     this.cancelled.add(id); this.update(id, { phase: 'cancelling', message: '正在確認取消結果。' });
     if (this.running?.id === id) { this.running.controller.abort(); await this.running.done; }
     const latest = this.snapshot.jobs.find((item) => item.id === id);

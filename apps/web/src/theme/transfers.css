@@ -1,0 +1,35 @@
+.file-panel .upload-drop-zone {
+  position: fixed;
+  inset: 20% 10%;
+  z-index: 945;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  color: var(--fh-primary);
+  background: var(--fh-surface);
+  border: 2px dashed currentColor;
+  border-radius: var(--fh-overlay-radius);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.task-dock .transfer-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 3px;
+  background: var(--fh-hover-surface, var(--fh-divider));
+  border-radius: var(--fh-radius);
+}
+.task-dock .transfer-filters .ant-btn { padding-inline: 2px; height: auto; min-height: 36px; white-space: normal; }
+.task-dock .transfer-filters .ant-btn[aria-pressed=true] {
+  background: var(--fh-surface);
+  color: var(--fh-primary);
+  font-weight: 600;
+  border-color: var(--fh-border);
+}
+.task-dock .transfer-estimate { margin: 4px 0; font-size: 13px; color: var(--fh-primary); font-variant-numeric: tabular-nums; }
+@media (max-width: 736px) {
+  .task-dock .transfer-filters .ant-btn { min-height: 44px; }
+}

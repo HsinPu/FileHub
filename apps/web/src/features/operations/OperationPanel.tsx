@@ -1,3 +1,4 @@
+import { taskGroup, type TaskFilter } from '../tasks/transfers.js';
 import { EmptyState } from '../../app/EmptyState.js';
 import { useId,useSyncExternalStore } from 'react';
 import { Alert,Button,Progress,Tag } from 'antd';
@@ -22,12 +23,18 @@ function Item({job,controller,busy}:{job:OperationResponse;controller:OperationC
     {job.kind==='archive'&&job.state==='succeeded'&&!job.artifact&&<p className="subtle">產物已到期或無法使用。</p>}
   </li>;
 }
-export function OperationPanel({controller,embedded=false,showNotice=true}:{controller:OperationController;embedded?:boolean;showNotice?:boolean}){
-  const state=useSyncExternalStore(controller.subscribe,controller.getSnapshot),title=useId();return<>
+export function OperationPanel({controller,embedded=false,showNotice=true,filter='all'}:{filter?:TaskFilter;controller:OperationController;embedded?:boolean;showNotice?:boolean}){
+  const state=useSyncExternalStore(controller.subscribe,controller.getSnapshot),title=useId();
+  const jobs=state.jobs.filter(job => filter==='all' || taskGroup(job.state)===filter);
+  const unknown=filter==='all'||filter==='attention' ? state.unknown : [];
+  const empty=!jobs.length&&!unknown.length;
+  if(filter!=='all'&&empty&&!state.error&&!state.notice)return null;
+  return<>
     {showNotice&&state.notice&&<Alert className="operation-notice" type="info" showIcon title={state.notice} closable onClose={()=>controller.dismissNotice()}/>}
     {(embedded||state.open)&&<section className="operation-panel" role="region" aria-labelledby={title}><div className="operation-panel-heading"><h2 id={title}>工作面板</h2><div>{!embedded&&<Button loading={state.loading} onClick={()=>{void controller.refresh();}}>更新工作</Button>}{!embedded&&<Button onClick={()=>controller.setOpen(false)}>收合工作面板</Button>}</div></div>
       <details className="task-guidance"><summary>背景工作限制</summary><p className="subtle">切換目錄不會停止工作。每份最多 16 項；ZIP 不壓縮，產物保留至顯示的期限。</p></details>{state.error&&<Alert type="warning" showIcon title={`無法更新工作，保留最後狀態。${state.error}`}/>}
-      {!state.jobs.length&&!state.unknown.length?<EmptyState description={state.loading?'正在取得工作':'目前沒有工作。'}/>:<ul className="operation-list" tabIndex={0} aria-label="捲動工作清單">{state.unknown.map(id=><li className="operation-item" key={id}><Tag color="warning">結果待確認</Tag><p className="operation-id">工作編號：<code>{id}</code></p><p>尚未取得結果，請保留編號並回查，勿重複送出。</p><Button size="small" onClick={()=>{void controller.refresh();}} disabled={state.loading}>回查工作編號</Button></li>)}{state.jobs.map(job=><Item key={job.id} job={job} controller={controller} busy={state.actions.includes(job.id)}/>)}</ul>}
+      {empty&&filter==='all'&&<EmptyState description={state.loading?'正在取得工作':'目前沒有工作。'}/>}
+      {!empty&&<ul className="operation-list" tabIndex={0} aria-label="捲動工作清單">{unknown.map(id=><li className="operation-item" key={id}><Tag color="warning">結果待確認</Tag><p className="operation-id">工作編號：<code>{id}</code></p><p>尚未取得結果，請保留編號並回查，勿重複送出。</p><Button size="small" onClick={()=>{void controller.refresh();}} disabled={state.loading}>回查工作編號</Button></li>)}{jobs.map(job=><Item key={job.id} job={job} controller={controller} busy={state.actions.includes(job.id)}/>)}</ul>}
     </section>}
   </>;
 }

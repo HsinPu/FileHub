@@ -1,4 +1,5 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { taskGroup, type TaskFilter } from './transfers.js';
 import { createPortal } from 'react-dom';
 import { Button } from 'antd';
 import { cssVariables } from '../../theme/index.js';
@@ -21,9 +22,12 @@ export function TaskDrawer({ uploads, operations, blocked }: { uploads: UploadCo
     // 只為新增／恢復的項目開啟；進度與完成不重開、不搶目前表單焦點。
     if (added && !operations.getSnapshot().open) operations.setOpen(true);
   }, [upload.jobs, operations]);
-  const active = upload.jobs.filter(job => ['queued','preparing','uploading','verifying','cancelling'].includes(job.phase)).length + operation.jobs.filter(job => ['queued','running','cancelling'].includes(job.state)).length;
-  const attention = upload.jobs.filter(job => ['error','resume'].includes(job.phase)).length + operation.unknown.length + operation.jobs.filter(job => ['partial','failed','interrupted','needs_review'].includes(job.state)).length;
-  const ended = upload.jobs.filter(job => ['completed','cancelled'].includes(job.phase)).length + operation.jobs.filter(job => ['succeeded','cancelled'].includes(job.state)).length;
+  const [filter, setFilter] = useState<TaskFilter>('all');
+  const counts = { active: 0, attention: operation.unknown.length, ended: 0 };
+  for (const job of upload.jobs) counts[taskGroup(job.phase)]++;
+  for (const job of operation.jobs) counts[taskGroup(job.state)]++;
+  const { active, attention, ended } = counts;
+  const filters = [['all', '全部'], ['active', '進行中'], ['attention', '待確認'], ['ended', '已結束']] as const;
   const message = Boolean(upload.notice || operation.notice || operation.error), hasWork = Boolean(upload.jobs.length || operation.jobs.length || operation.unknown.length || message);
   const description = `進行中 ${active} 項，待確認 ${attention} 項，已結束 ${ended} 項。${message ? '另有工作訊息。' : ''}`;
   const status = attention ? '待確認 '+attention : active ? '進行中 '+active : message ? '需要處理' : ended ? '已結束 '+ended : '沒有工作';
@@ -37,7 +41,7 @@ export function TaskDrawer({ uploads, operations, blocked }: { uploads: UploadCo
   }, [operation.open]);
   const open = operation.open && !blocked && !overlayActive;
   useLayoutEffect(() => { if (blocked || overlayActive) manual.current=false; if (open && manual.current) { manual.current = false; dock.current?.focus({ preventScroll: true }); } }, [open, blocked, overlayActive]);
-  const close = () => { const inside = dock.current?.contains(document.activeElement); operations.setOpen(false); if (inside) trigger.current?.focus({ preventScroll: true }); };
+  const close = () => { const inside = dock.current?.contains(document.activeElement); setFilter('all'); operations.setOpen(false); if (inside) trigger.current?.focus({ preventScroll: true }); };
   const showOperations = Boolean(operation.jobs.length || operation.unknown.length || operation.error || operation.notice || !upload.jobs.length);
   return <><Button type="text" ref={trigger} className="header-task-trigger" aria-label="工作" aria-expanded={open} aria-controls={body} aria-describedby={summary} disabled={blocked||overlayActive} title={description} onClick={() => { if (open) close(); else { manual.current = true; operations.setOpen(true); } }}><ToolIcon name="tasks"/><span className="header-task-label"><span>工作</span><span className={`header-task-state${attention||message ? ' attention' : ''}`} aria-hidden="true">{status}</span></span></Button>{createPortal(<div ref={dock} className={`task-drawer task-dock${open ? ' expanded' : ''}${hasWork ? ' has-work' : ''}`} style={cssVariables} data-expanded={String(operation.open)} hidden={!open} role={open ? 'dialog' : undefined} aria-label={open ? '工作' : undefined} aria-modal={open ? false : undefined} tabIndex={open ? -1 : undefined} onKeyDown={event => { if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(); } }}>
     <div className="task-dock-heading">
@@ -48,8 +52,12 @@ export function TaskDrawer({ uploads, operations, blocked }: { uploads: UploadCo
     <div className="task-dock-body" id={body} hidden={!open}>
       <p className="task-summary" role="status">{description}</p>
       <p className="task-help">收合或切換頁面不會停止工作。</p>
-      <UploadPanel controller={uploads}/>
-      {showOperations && <OperationPanel controller={operations} embedded showNotice={open}/>}
+      {(active + attention + ended > 0 || filter !== 'all') && <div className="transfer-filters" role="group" aria-label="依工作狀態篩選">
+        {filters.map(([key, label]) => <Button type="text" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</Button>)}
+      </div>}
+      {filter !== 'all' && counts[filter] === 0 && <p role="status">目前沒有符合篩選的工作。</p>}
+      <UploadPanel controller={uploads} filter={filter}/>
+      {showOperations && <OperationPanel controller={operations} filter={filter} embedded showNotice={open}/>}
     </div>
   </div>, document.body)}</>;
 }

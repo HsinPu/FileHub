@@ -130,3 +130,34 @@ test('上傳遇失效 session 立即清除面板與佇列，未開始的檔案�
     for (const path of ['失效.bin', '未開始.bin']) expect((await page.request.get(`/api/entries/${workspaceData.managed}/metadata?${new URLSearchParams({ path })}`)).status()).toBe(404);
   } finally { release(); }
 });
+test('拖放檔案沿用目前目錄權限與工作篩選，收合不重送', async ({ page, workspaceData }) => {
+  if (process.platform === 'linux') await workspaceData.admin(['entry-write', workspaceData.managed, 'on']);
+  await page.goto(`/?entry=${workspaceData.managed}&path=${encodeURIComponent('文件')}`); await login(page);
+  await expect(page.getByText('報告 100%.bin', { exact: true })).toBeVisible();
+  const dataTransfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(['drop'], '拖放.txt'));
+    data.items.add(new File(['invalid'], 'NUL.txt'));
+    return data;
+  });
+  const panel = page.locator('.file-panel');
+  await panel.dispatchEvent('dragover', { dataTransfer });
+  await expect(page.locator('.upload-drop-zone')).toContainText(process.platform === 'linux' ? '文件' : '無法上傳');
+  await panel.dispatchEvent('drop', { dataTransfer });
+  await dataTransfer.dispose();
+  await expect(page.locator('.upload-drop-zone')).toHaveCount(0);
+  if (process.platform !== 'linux') {
+    await expect(page.getByRole('region', { name: '上傳面板' })).toHaveCount(0);
+    return;
+  }
+  const drawer = page.getByRole('dialog', { name: '工作', exact: true });
+  await expect(drawer.getByText('已完成', { exact: true })).toBeVisible();
+  await drawer.getByRole('button', { name: '待確認', exact: true }).click();
+  await expect(drawer.getByText('NUL.txt', { exact: true })).toBeVisible();
+  await expect(drawer.getByText('拖放.txt', { exact: true })).toHaveCount(0);
+  await closeTasks(page); await openTasks(page);
+  await drawer.getByRole('button', { name: '已結束', exact: true }).click();
+  await expect(drawer.getByText('拖放.txt', { exact: true })).toBeVisible();
+  const response = await page.request.get(`/api/entries/${workspaceData.managed}/download?${new URLSearchParams({ path: '文件/拖放.txt' })}`);
+  expect(await response.text()).toBe('drop');
+});
