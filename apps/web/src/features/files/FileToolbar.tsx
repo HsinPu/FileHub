@@ -9,7 +9,7 @@ export function FileToolbar({ location, navigate, view, onView, loading, refresh
   loading: boolean; refresh(): void; search: ReactNode; selecting: boolean; selected: boolean; onSelecting(): void; selectionAllowed?: boolean;
 }) {
   return <>{search}<div className="file-toolbar local-toolbar" role="group" aria-label="檔案工具列" hidden={selected}>
-    <span className="toolbar-context">{location.filter ? `名稱包含「${location.filter}」` : '目前目錄'}</span>
+    {location.filter && <span className="toolbar-context">名稱包含「{location.filter}」</span>}
     <div className="local-controls">
       <Button type="text" className="selection-mode-toggle" aria-label="選取項目" title="選取項目" aria-pressed={selecting} disabled={!selectionAllowed} onClick={onSelecting}><ToolIcon name="select"/><span>選取</span></Button>
       <ViewControl view={view} onView={onView}/>

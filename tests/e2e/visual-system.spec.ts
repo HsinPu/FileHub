@@ -42,10 +42,10 @@ test('本機字體與圖示完整載入，登入／66 項工作區／設定及 p
   expect(fonts.size).toBe(4); expect([...fonts.values()]).toEqual([200, 200, 200, 200]);
   const rootFont = await page.locator('.filehub-root').evaluate(element => getComputedStyle(element).fontFamily);
   expect(rootFont).toContain('Roboto'); await expect(page.locator('.filehub-root')).toHaveCSS('font-size', '14px');
-  await expect(page.locator('.file-table th').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(page.getByRole('button', { name: '搜尋檔案', exact: true })).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  if ((page.viewportSize()?.width ?? 0) > 736) await expect(page.locator('.files-shell > .sidebar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  // 側欄改白仍須保留真實唯讀能力與停用外觀，不能共用 sidebar 色票。
+  await expect(page.locator('.file-table th').first()).toHaveCSS('background-color', 'rgb(246, 248, 251)');
+  await expect(page.getByRole('button', { name: '搜尋檔案', exact: true })).toHaveCSS('background-color', 'rgb(244, 246, 250)');
+  if ((page.viewportSize()?.width ?? 0) > 736) await expect(page.locator('.files-shell > .sidebar')).toHaveCSS('background-color', 'rgb(245, 247, 250)');
+  // 側欄改淺灰仍須保留真實唯讀能力與停用外觀，不能共用 sidebar 色票。
   const upload = await fileAction(page, '上傳');
   await expect(upload).toBeDisabled(); await expect(upload).toHaveCSS('background-color', 'rgb(240, 242, 245)');
   await expectReadable(upload);
