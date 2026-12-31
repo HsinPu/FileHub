@@ -1,6 +1,40 @@
 import { test, expect } from './fixtures.js';
 import { login, openSettings, fileAction } from './actions.js';
 
+test('登入狀態確認失敗可重試，不顯示私人導覽', async ({ page }) => {
+  await page.route('**/api/session', route => route.abort('failed'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '無法確認登入狀態' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '帳號選單' })).toHaveCount(0);
+  await page.unroute('**/api/session');
+  await page.getByRole('button', { name: '重試' }).click();
+  await expect(page.getByLabel('帳號', { exact: true })).toBeVisible();
+});
+
+test('登入支援鍵盤顯示密碼，失敗後清空並回到密碼欄', async ({ page, workspaceData }) => {
+  await page.goto(`/?entry=${workspaceData.managed}`);
+  await page.getByLabel('帳號', { exact: true }).fill('admin');
+  const password = page.getByLabel('密碼', { exact: true });
+  await password.fill('synthetic-wrong-password');
+  await password.press('Tab');
+  await expect(page.getByRole('button', { name: '顯示密碼' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(password).toHaveAttribute('type', 'text');
+  await password.press('Enter');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(password).toHaveValue('');
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(password).toBeFocused();
+  await login(page);
+  await expect(page.getByText('readme.txt', { exact: true })).toBeVisible();
+  const account = page.getByRole('button', { name: '帳號選單' });
+  await account.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: '設定', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(account).toHaveAttribute('aria-expanded', 'false');
+  await expect(account).toBeFocused();
+});
+
 test('空目錄與讀取失敗有清楚的狀態，重試成功且不變更資料', async ({page,workspaceData},info) => {
   if(process.platform==='linux')await workspaceData.admin(['entry-write',workspaceData.managed,'on']);
   await page.goto(`/?entry=${workspaceData.managed}&path=${encodeURIComponent('文件/空資料夾')}`);await login(page);

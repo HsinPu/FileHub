@@ -2,6 +2,10 @@
 
 > 驗證報告與原始擷取保留本機，未隨原始碼發佈；文中「本機」路徑僅作歷史定位，不能視為新 checkout 已有的證據。
 
+## P15–P20 互動規格（取代下方歷史版面與 PDF 首頁限制）
+
+沿用 B＋C 工作區，情境選單兼顧鍵盤與觸控，工作、搜尋、分享和垃圾桶的篩選只作用於各自資料。公開分享不帶私人導覽，登入錯誤不回顯輸入。安全預覽不因縮放增加解碼上限。逐版範圍參閱 [工程計畫](IMPLEMENTATION_PLAN.md)。
+
 ## P14 設定中心（0.46.0）
 
 本節取代舊版設定對話框與橫向分類規格。桌機使用分類與內容雙欄；960px 以下分類自動換行，每個入口至少 44px 高。管理清單每頁 5 項，操作隨容器換行，新增與編輯在側邊面板處理。草稿狀態保留固定行高，回應訊息浮在內容上方，失敗不清空輸入。分享與垃圾桶不重複列入設定。詳見[操作說明](docs/operations/settings.md)。
@@ -14,7 +18,7 @@
 
 ## 現況與用途
 
-目前程式版本為 `0.51.0`，P10.1 的 H 品牌與 P10.2 白色畫布依下節規格；8088 已依 P10.7（本機 `docs/validation/P10.7.md`）交付 0.40.18；H 品牌及白底交付歷史見 P10.4（本機 `docs/validation/P10.4.md`）。P0–P8 的 React／Ant Design 介面已交付。P8 依使用者要求還原 File Browser 實際畫面，完整審查、65 張原圖、尺寸與來源見[全畫面參考](docs/reviews/filebrowser-visual-reference.md)；整體驗收與正式交付依 P8.9／P8.10。使用者另要求研究仍不協調的設計並提出 P9；下節核准方向及[獨立預覽](docs/design/P9/README.md)已備妥，**P9.1–P9.9 已完成實作、完整驗收與 8088 保留資料交付**。
+目前程式版本為 `0.52.0`，P10.1 的 H 品牌與 P10.2 白色畫布依下節規格；8088 已依 P10.7（本機 `docs/validation/P10.7.md`）交付 0.40.18；H 品牌及白底交付歷史見 P10.4（本機 `docs/validation/P10.4.md`）。P0–P8 的 React／Ant Design 介面已交付。P8 依使用者要求還原 File Browser 實際畫面，完整審查、65 張原圖、尺寸與來源見[全畫面參考](docs/reviews/filebrowser-visual-reference.md)；整體驗收與正式交付依 P8.9／P8.10。使用者另要求研究仍不協調的設計並提出 P9；下節核准方向及[獨立預覽](docs/design/P9/README.md)已備妥，**P9.1–P9.9 已完成實作、完整驗收與 8088 保留資料交付**。
 
 前端與公開契約的工程邊界依 [ARCHITECTURE.md](ARCHITECTURE.md)，後續實作順序依[主計畫](IMPLEMENTATION_PLAN.md)，測試與實際畫面驗收流程依 [CONTRIBUTING.md](CONTRIBUTING.md)。React／TypeScript／Ant Design、後端與資料安全契約繼續沿用；第三種檢視偏好已依 P8.3 明確變更，P9 不增加新值。
 

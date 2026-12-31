@@ -1,0 +1,49 @@
+/* Public and signed-out surfaces do not use private workspace navigation. */
+.login-page .login-panel { padding: clamp(20px, 5vw, 32px); border-radius: 12px; }
+.login-identity { display: flex; align-items: center; gap: 14px; }
+.login-page .login-identity .login-brand { flex: none; margin: 0; }
+.login-page .login-identity h1 { font-size: 23px; line-height: 1.35; letter-spacing: -.02em; }
+.login-page .login-identity .login-caption { margin: 4px 0 0; line-height: 1.5; }
+.login-page .login-panel form { grid-template-columns: minmax(0,1fr); margin-top: 18px; }
+.login-page .login-panel form > label { font-size: 14px; }
+.login-page .login-panel form > .ant-input-affix-wrapper { padding-block: 0; padding-inline-end: 2px; }
+.login-page .password-toggle {
+  display: inline-grid; place-items: center; min-height: 44px; min-width: 48px;
+  color: var(--fh-primary); background: transparent; border: none; border-radius: 6px;
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.login-page .password-toggle:hover:not(:disabled) { background: var(--fh-hover-surface); }
+.login-page .password-toggle:disabled { color: var(--fh-secondary); cursor: default; }
+.login-page .login-panel .login-help { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--fh-divider); }
+.login-page .login-progress { color: var(--fh-secondary); }
+.login-page .login-footer { flex-wrap: wrap; margin-top: 6px; gap: 4px 12px; padding-inline: 4px; }
+.login-page .login-footer a { color: var(--fh-primary); }
+.session-state { display: grid; place-items: center; min-height: 100dvh; padding: 16px; grid-template-columns: minmax(0,1fr); }
+.session-state > [role=status], .session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; color: var(--fh-secondary); }
+.session-state section { display: grid; gap: 20px; width: min(100%, 380px); padding: 24px; border: 1px solid var(--fh-border); border-radius: 12px; }
+.session-state h1 { margin: 0; font-size: 22px; }
+.session-state .session-actions :is(a,button) { display: inline-flex; align-items: center; min-height: 44px; }
+.session-state .session-actions a { color: var(--fh-primary); }
+.filehub-root .empty-state[role=status] { gap: 10px; font-size: 15px; font-weight: 400; line-height: 1.65; }
+.filehub-root .empty-state[role=status] > .tool-icon { width: 48px; height: 48px; line-height: 48px; font-size: 30px; background: var(--fh-heading); border-radius: 12px; }
+.filehub-root .files-feedback[role=status] { justify-content: center; color: var(--fh-secondary); }
+:is(.session-state,.login-panel,.files-feedback,.public-status) .ant-alert { min-width: 0; overflow-wrap: anywhere; }
+.public-status .public-main .panel-footnote { font-variant-numeric: tabular-nums; }
+.public-status .public-main .scope-row { padding-block: 16px; }
+.public-status .public-main :is(#overview,#scope):focus-visible { outline: 2px solid var(--fh-primary); outline-offset: 4px; }
+.public-shell .public-topbar .public-links { flex-wrap: wrap; }
+.public-status .development-notice a { display: inline-flex; align-items: center; min-height: 44px; }
+.account-actions .ant-dropdown-menu-item { min-width: 132px; }
+@media (max-width: 736px) {
+  .account-actions .ant-dropdown-menu-item, .filehub-root .files-feedback .ant-btn { min-height: 44px; }
+  .filehub-root .files-feedback .ant-alert { flex-wrap: wrap; row-gap: 10px; }
+  .filehub-root .files-feedback .ant-alert-action { margin-inline-start: 0; }
+  .login-page .login-panel input.ant-input { font-size: 16px; }
+}
+@media (max-width: 370px) {
+  .public-status .public-shell .public-topbar { flex-wrap: wrap; gap: 2px; height: auto; }
+  .public-status .public-shell .public-links { flex-basis: 100%; gap: 16px; }
+  .public-status .public-shell section[id] { scroll-margin-top: 124px; }
+  .login-page .login-identity { align-items: start; gap: 10px; }
+  .login-page .login-identity h1 { font-size: 21px; }
+}

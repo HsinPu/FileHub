@@ -1,3 +1,6 @@
+import '../theme/states.css';
+import { BrandMark } from './BrandMark.js';
+import { appHref } from '../lib/paths.js';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Spin } from 'antd';
 import { Type } from 'typebox';
@@ -9,9 +12,17 @@ const Workspace = lazy(async () => ({ default: (await import('../features/files/
 const SystemOverview = lazy(async () => ({ default: (await import('./SystemOverview.js')).SystemOverview }));
 
 const PublicShare = lazy(async () => ({ default: (await import('../features/shares/PublicShare.js')).PublicShare }));
+function Loading({ message }: { message: string }) {
+  return <main className="session-state"><div role="status"><Spin size="small"/><span>{message}</span></div></main>;
+}
+
 export function App() {
   const share = new URLSearchParams(window.location.search).get('share');
-  return <Suspense fallback={<main className="files-feedback" role="status"><Spin size="small"/><span>正在載入工作空間，請稍候。</span></main>}>{share ? <PublicShare id={share}/> : new URLSearchParams(window.location.search).get('view') === 'status' ? <SystemOverview/> : <SessionApp/>}</Suspense>;
+  const status = new URLSearchParams(window.location.search).get('view') === 'status';
+  const message = share ? '正在讀取分享' : status ? '正在載入服務狀態' : '正在載入工作空間，請稍候。';
+  return <Suspense fallback={<Loading message={message}/>}>
+    {share ? <PublicShare id={share}/> : status ? <SystemOverview/> : <SessionApp/>}
+  </Suspense>;
 }
 function SessionApp() {
   const [session, setSession] = useState<SessionResponse | null>(null);
@@ -40,8 +51,17 @@ function SessionApp() {
       else setError(`登出未完成。${errorText(reason)}`);
     }).finally(() => { setLoggingOut(false); });
   };
-  if (phase === 'loading') return <main className="files-feedback" role="status"><Spin size="small"/><span>正在確認登入狀態，請稍候。</span></main>;
-  if (phase === 'error') return <main><Alert type="error" title={error} action={<Button onClick={() => { setPhase('loading'); setRevision((value) => value + 1); }}>重試</Button>}/></main>;
+  if (phase === 'loading') return <Loading message="正在確認登入狀態，請稍候。"/>;
+  if (phase === 'error') return <main className="session-state">
+    <section aria-labelledby="session-error-title">
+      <BrandMark/><h1 id="session-error-title">無法確認登入狀態</h1>
+      <Alert type="error" title={error} showIcon/>
+      <div className="session-actions">
+        <Button type="primary" aria-label="重試" onClick={() => { setPhase('loading'); setRevision(value => value + 1); }}>重試</Button>
+        <a href={appHref('/?view=status')}>服務狀態</a>
+      </div>
+    </section>
+  </main>;
   if (!session) return <Login onLogin={(value) => { setSession(value); setNotice(undefined); setError(undefined); }} {...(notice ? { notice } : {})}/>;
   return <Workspace key={session.user.id} session={session} onExpired={expired} onLogout={logout} loggingOut={loggingOut} {...(error ? { logoutError: error } : {})}/>;
 }

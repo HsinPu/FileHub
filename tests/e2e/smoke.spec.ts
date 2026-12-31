@@ -19,6 +19,7 @@ test('正式 SPA 同源載入真實健康狀態，誠實標示開發範圍且沒
   await expect(page.getByRole('heading', { name: '系統概覽', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '服務已就緒', exact: true })).toBeVisible();
   await expect(page.getByText('登入後可依權限瀏覽、下載與管理檔案；分享連結提供獨立存取。')).toBeVisible();
+  await expect(page.getByText(/最後檢查：/)).toBeVisible();
   await expect(page.locator('#scope .scope-row').last().getByText('已建立',{exact:true})).toBeVisible();
   await expect(page.locator('#scope').getByText('規劃中',{exact:true})).toHaveCount(0);
   expect(await page.locator('script[src]').evaluateAll((scripts) => scripts.every((script) => new URL((script as HTMLScriptElement).src).pathname.startsWith('/assets/')))).toBe(true);
@@ -91,6 +92,7 @@ test('鍵盤可跳至主內容／啟動檢查，所有主要容器沒有水平�
   await openNavigation(page);
   await page.getByRole('link', { name: '開發進度', exact: true }).click();
   await expect(page).toHaveURL(/#scope$/);
+  await expect(page.locator('#scope')).toBeFocused();
   const overflowing = await page.locator('body, .sidebar, nav, .topbar, main, .status-panel, .scope-list, .scope-row').evaluateAll((elements) => elements.filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.className || element.tagName));
   expect(overflowing).toEqual([]);
 });
