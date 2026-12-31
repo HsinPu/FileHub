@@ -1,0 +1,17 @@
+.search-content .search-recent { margin-block: 16px; border-top: 1px solid var(--fh-divider); }
+.search-content .search-recent > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.search-content .search-recent h2 { margin: 0 auto 0 0; font-size: 14px; font-weight: 500; }
+.search-content .search-recent .ant-btn { max-width: 100%; white-space: normal; height: auto; min-height: 36px; box-shadow: none; }
+.search-content .search-recent .ant-btn > span { min-width: 0; overflow-wrap: anywhere; }
+.search-content .result-types { margin-bottom: 16px; }
+.search-content .result-types small { font-size: 13px; color: var(--fh-secondary); }
+.search-content .search-no-match { padding-block: 16px; text-align: center; }
+.search-results .search-result-copy { flex: 1; }
+.search-results .search-result-action { color: var(--fh-primary); font-size: 13px; max-width: 7em; }
+.search-results .search-result.ant-btn:hover { background: var(--fh-hover-surface); }
+.search-results .search-result.ant-btn:focus-visible { outline-offset: -3px; }
+@media (max-width: 736px) {
+  .search-content :is(.search-recent, .search-no-match) .ant-btn { min-height: 44px; }
+  .search-results .search-result.ant-btn { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; }
+  .search-results .search-result-action { grid-column: 2; justify-self: start; }
+}

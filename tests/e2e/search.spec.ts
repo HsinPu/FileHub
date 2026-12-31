@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { login, searchInput, clearSearch } from './actions.js';
+import { accountAction, login, searchInput, clearSearch } from './actions.js';
 
 test('目前目錄篩選與遞迴搜尋分開；取消舊查詢與部分結果狀態', async ({ page, workspaceData }, info) => {
   await page.goto(`/?entry=${workspaceData.managed}&path=${encodeURIComponent('文件')}`); await login(page);
@@ -74,4 +74,33 @@ test('遞迴搜尋失敗可重試，401 清除身份與搜尋結果', async ({ p
   await expect(page.getByRole('heading', { name: '登入 FileHub', exact: true })).toBeVisible();
   await expect(page.getByText('登入已到期，請重新登入。', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: '遞迴搜尋結果', exact: true })).toHaveCount(0);
+});
+test('只篩選已回傳的遞迴結果，最近搜尋可重用、清除且不跨登入', async ({ page, workspaceData }) => {
+  await page.goto(`/?entry=${workspaceData.managed}`); await login(page);
+  const input = await searchInput(page);
+  await input.fill('報告'); await input.press('Enter');
+  await expect(page).toHaveURL(/filter=/);
+  await searchInput(page);
+  await page.getByRole('button', { name: '重用搜尋：報告', exact: true }).click();
+  await expect(input).toBeFocused();
+  await page.getByLabel('搜尋範圍', { exact: true }).selectOption('recursive');
+  let queries = 0;
+  page.on('request', request => { if (new URL(request.url()).pathname.endsWith('/search')) queries++; });
+  await input.press('Enter');
+  const result = page.getByRole('button', { name: '文件/報告 100%.bin', exact: true });
+  await expect(result).toBeVisible();
+  await page.getByLabel('結果類型', { exact: true }).selectOption('directory');
+  await expect(result).toHaveCount(0);
+  await expect(page.getByText('已回傳的結果中沒有這個類型。')).toBeVisible();
+  await page.getByRole('button', { name: '顯示所有類型' }).click();
+  await expect(result).toBeVisible(); expect(queries).toBe(1);
+  await page.getByLabel('搜尋範圍', { exact: true }).selectOption('directory');
+  await page.getByRole('button', { name: '清除最近搜尋', exact: true }).click();
+  await expect(input).toBeFocused();
+  await expect(page.getByRole('button', { name: '重用搜尋：報告' })).toHaveCount(0);
+  await input.fill('readme'); await input.press('Enter');
+  await expect(page).toHaveURL(/filter=readme/);
+  await (await accountAction(page, '登出')).click();
+  await login(page); await searchInput(page);
+  await expect(page.getByRole('button', { name: '重用搜尋：readme' })).toHaveCount(0);
 });
