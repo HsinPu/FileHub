@@ -1,0 +1,30 @@
+/* P13.4 — leave image/PDF geometry intact; reading bounds are text-only. */
+.preview-root:has(.text-preview) .ant-modal-mask { background: #13274159; backdrop-filter: blur(4px); }
+.text-preview.ant-modal { width: min(960px, 92vw) !important; margin: 4dvh auto; height: 92dvh; }
+.text-preview .ant-modal-container { height: 100%; background: var(--fh-surface); border-radius: 18px; overflow: hidden; color: var(--fh-workspace-ink); }
+.text-preview .ant-modal-header { background: var(--fh-surface); border-bottom: 1px solid var(--fh-divider); }
+.text-preview .ant-modal-title { color: var(--fh-workspace-ink); font-weight: 600; }
+.text-preview .preview-tools .ant-btn { color: var(--fh-secondary); border-radius: 9px; }
+.text-preview .preview-tools .ant-btn:hover { color: var(--fh-primary); background: var(--fh-search); }
+.text-preview .preview-content > p { color: var(--fh-secondary); }
+.text-preview .preview-content pre { margin: 0 auto; width: 100%; min-height: 0; padding: 24px max(24px, calc((100% - 72ch) / 2)); font-family: Consolas, "SFMono-Regular", "Microsoft JhengHei", "PingFang TC", monospace; line-height: 1.85; tab-size: 4; }
+.text-preview .preview-content pre:focus-visible { outline-offset: -3px; }
+.text-preview .reader-type, .text-preview .text-pages { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 5px 12px; flex: none; color: var(--fh-secondary); background: var(--fh-heading); font-variant-numeric: tabular-nums; }
+.text-preview .reader-type { justify-content: flex-end; font-size: 13px; }
+.text-preview .reader-type > span:first-child { margin-right: auto; padding-left: 8px; }
+.text-preview .reader-type .ant-btn, .text-preview .text-pages .ant-btn { min-width: 44px; height: 44px; border-radius: 9px; font-weight: 500; box-shadow: none; }
+.text-preview .text-pages { border-top: 1px solid var(--fh-divider); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+.text-preview .text-pages span[aria-live] { min-width: 70px; text-align: center; overflow-wrap: anywhere; }
+.preview-dialog:not(.text-preview) .preview-tools .ant-btn { border-radius: 10px; }
+.preview-dialog:not(.text-preview) .preview-details { border-radius: 12px; }
+@media (max-width: 736px), (max-height: 540px) {
+  .text-preview.ant-modal { width: 100% !important; height: 100dvh; margin: 0; }
+  .text-preview .ant-modal-container { border-radius: 0; }
+  .text-preview .preview-content pre { padding: 16px; }
+  .text-preview .text-pages { gap: 4px; padding-inline: 4px; }
+  .text-preview .text-pages .ant-btn { padding-inline: 6px; }
+}
+@media (max-height: 400px) {
+  .text-preview .reader-type, .text-preview .text-pages { padding-block: 0; }
+  .text-preview .preview-details { max-height: calc(100dvh - 72px); overflow: auto; }
+}

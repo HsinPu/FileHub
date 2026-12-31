@@ -27,10 +27,17 @@ type ContentProps = { url: string; kind: 'image' | 'text' | 'pdf'; name: string;
 
 function PagedPreview({ size, ...props }: ContentProps & { size: number }) {
   const [page, setPage] = useState(1);
+  const [fontSize, setFontSize] = useState(18);
   if (props.kind !== 'text') return <PreviewContent {...props}/>;
   const pages = Math.max(1, Math.ceil(size / TEXT_PAGE_BYTES));
   return <>
-    <PreviewContent key={page} {...props} url={`${props.url}&page=${page}`} preserveBom={page > 1}/>
+    <div className="reader-type" role="group" aria-label="閱讀字級">
+      <span>純文字 · 唯讀</span>
+      <Button type="text" aria-label="縮小文字" disabled={fontSize <= 14} onClick={() => setFontSize(size => Math.max(14, size - 2))}>A−</Button>
+      <span aria-live="polite">{fontSize} px</span>
+      <Button type="text" aria-label="放大文字" disabled={fontSize >= 28} onClick={() => setFontSize(size => Math.min(28, size + 2))}>A＋</Button>
+    </div>
+    <PreviewContent key={page} fontSize={fontSize} {...props} url={`${props.url}&page=${page}`} preserveBom={page > 1}/>
     {pages > 1 && <nav className="text-pages" aria-label="純文字分頁">
       <Button size="small" aria-label="第一頁" disabled={page === 1} onClick={() => setPage(1)}>«</Button>
       <Button size="small" disabled={page === 1} onClick={() => setPage(page - 1)}>上一頁</Button>
@@ -41,7 +48,7 @@ function PagedPreview({ size, ...props }: ContentProps & { size: number }) {
   </>;
 }
 
-function PreviewContent({ url, kind, name, onExpired, preserveBom = false }: ContentProps & { preserveBom?: boolean }) {
+function PreviewContent({ url, kind, name, onExpired, preserveBom = false, fontSize }: ContentProps & { preserveBom?: boolean; fontSize?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState<{ text?: string; image?: string; ready?: boolean; error?: string }>({});
   useEffect(() => {
@@ -63,7 +70,7 @@ function PreviewContent({ url, kind, name, onExpired, preserveBom = false }: Con
   return <div className={`preview-content kind-${kind}`}>
     {!state.ready && !state.error && <p role="status"><Spin size="small"/> 正在載入預覽。</p>}
     {state.error && <Alert type="warning" title={state.error}/>}
-    {state.text !== undefined && <pre tabIndex={0} aria-label="純文字預覽">{state.text}</pre>}
+    {state.text !== undefined && <pre style={{ fontSize }} tabIndex={0} aria-label="純文字預覽">{state.text}</pre>}
     {state.image && <img src={state.image} alt={name} onLoad={() => { setState((value) => ({ ...value, ready: true })); }} onError={() => { setState({ error: '圖片無法顯示，可重試或下載原檔。' }); }}/>}
     {kind === 'pdf' && <><p className="subtle">僅預覽第一頁；完整內容請下載原檔。</p><canvas ref={canvas} aria-label="PDF 第一頁預覽" role="img" hidden={!!state.error}/></>}
   </div>;

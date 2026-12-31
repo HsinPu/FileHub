@@ -4,6 +4,8 @@ import 'antd/dist/reset.css';
 import { App } from './app/App.js';
 import { Providers } from './app/Providers.js';
 import './styles.css';
+import './theme/reader.css';
+import './theme/management.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('找不到 FileHub 掛載點。');

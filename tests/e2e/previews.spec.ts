@@ -13,9 +13,17 @@ test('大型純文字只抓目前頁，可回上一頁及跳最後一頁', async
   const text = page.getByLabel('純文字預覽');
   await expect(text).toBeVisible();
   expect((await text.textContent())?.startsWith('首段')).toBe(true);
+  const reader = page.getByRole('dialog');
+  await reader.getByRole('button', {name:'放大文字'}).click({timeout:3000});
+  await expect(text).toHaveCSS('font-size', '20px');
+  expect(await reader.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   expect(requests).toEqual(['1']);
   await page.getByRole('button', { name: '下一頁', exact: true }).last().click();
   await expect(text).toContainText('🙂第二段');
+  await expect(text).toHaveCSS('font-size', '20px');
+  expect(await text.evaluate(el=>el.scrollTop)).toBe(0);
+  await reader.getByRole('button', {name:'縮小文字'}).click();
+  await expect(text).toHaveCSS('font-size', '18px');
   await page.getByRole('button', { name: '上一頁', exact: true }).last().click();
   await expect(text).toContainText('首段');
   await page.getByRole('button', { name: '最後一頁' }).last().click();

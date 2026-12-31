@@ -1,0 +1,90 @@
+/* P13.5 — public and management surfaces. Keep the shared focus ring,
+   disabled controls and destructive actions independent of the action blue. */
+:is(.login-page, .public-share, .settings-page, .share-management, .trash-page, .task-dock),
+.file-action-dialog:has(.share-form, .trash-original, .operation-destination) {
+  color: var(--fh-workspace-ink);
+}
+
+:is(.login-panel, .public-share, .settings-page, .share-management, .trash-page, .task-dock),
+.file-action-dialog:has(.share-form, .trash-original, .operation-destination) {
+  & :is(.ant-btn, .ant-input-affix-wrapper, input.ant-input:not(.ant-input-affix-wrapper > input), select) {
+    border-radius: 8px;
+  }
+
+  & .ant-btn-primary:not(:disabled, .ant-btn-dangerous, .ant-btn-loading) {
+    background: var(--fh-workspace-blue);
+    font-weight: 500;
+  }
+
+  & .ant-btn-primary:not(:disabled, .ant-btn-dangerous, .ant-btn-loading):hover {
+    background: var(--fh-primary-hover);
+  }
+}
+
+.login-panel, .public-share-summary, .public-share-items,
+.settings-stack > :is(form, section), .management-card,
+.file-action-dialog:has(.share-form, .trash-original, .operation-destination) .ant-modal-container {
+  border-radius: 10px;
+  background: var(--fh-surface);
+}
+
+.login-panel h1 { font-size: 24px; letter-spacing: -.02em; }
+.login-panel :is(label, .login-caption) { font-size: 14px; }
+.login-panel form > :is(.ant-input, .ant-input-affix-wrapper, .ant-btn) { min-height: 44px; }
+.login-help { margin-bottom: 0; }
+.login-footer a, .public-share .public-current-path { color: var(--fh-workspace-ink); font-weight: 500; }
+
+.public-share .public-topbar { border-bottom-color: var(--fh-divider); }
+.public-share .workspace-wordmark { letter-spacing: -.5px; }
+@media (min-width: 737px) {
+  .public-share .workspace-wordmark { font-size: 21px; }
+}
+.public-share .public-resource-symbol { color: var(--fh-workspace-blue); }
+.public-share .public-card-title, .public-share .public-metadata h1 { font-weight: 600; }
+.public-share .public-metadata, .public-share-items td { font-variant-numeric: tabular-nums; }
+.public-share-items .public-item-name > .share-name { min-width: 0; }
+.public-share-items .public-item-name .ant-btn-link:enabled:hover { color: var(--fh-primary-hover); text-decoration: underline; }
+.public-share-items .ant-table-tbody > tr > td { overflow-wrap: anywhere; }
+.public-share .public-download .ant-btn { min-height: 44px; }
+
+/* Keep the single scrollable tab strip and the tables' existing scroll owners. */
+.management-heading h1 { letter-spacing: -.02em; }
+.management-topline .settings-navigation a[aria-current=page] {
+  color: var(--fh-workspace-blue);
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+.management-topline .settings-navigation a:not([aria-current]):hover { color: var(--fh-primary-hover); }
+.settings-stack h2, .management-card-heading h2,
+.file-action-dialog:has(.share-form, .trash-original, .operation-destination) .ant-modal-title {
+  color: var(--fh-workspace-ink);
+  font-weight: 600;
+}
+.settings-form > label { font-size: 14px; }
+:is(.settings-page, .management-table) .ant-table.ant-table-small .ant-table-thead > tr > th {
+  background: var(--fh-heading);
+  color: var(--fh-workspace-ink);
+  border-bottom-color: var(--fh-divider);
+}
+:is(.settings-page, .management-table) .ant-table-tbody > tr > td {
+  color: var(--fh-workspace-ink);
+  font-variant-numeric: tabular-nums;
+}
+.trash-panel .trash-original { font-weight: 500; }
+.trash-panel .trash-original small { font-size: 13px; font-weight: 400; }
+.share-management .managed-resource strong { color: var(--fh-workspace-ink); }
+
+/* The dock is a portal. Only tint normal progress, never failure or success. */
+.task-dock .task-dock-heading {
+  background: var(--fh-heading);
+  border-radius: inherit;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.task-dock .task-dock-heading h2, .task-dock :is(.upload-panel, .operation-panel) h2 { font-weight: 600; }
+.task-dock .task-compact { color: var(--fh-secondary); }
+.task-dock .task-summary, :is(.upload-panel, .operation-panel) .ant-progress { font-variant-numeric: tabular-nums; }
+:is(.upload-panel, .operation-panel) .ant-progress-status-normal .ant-progress-track { background-color: var(--fh-workspace-blue); }
+:is(.upload-panel, .operation-panel) :is(.task-guidance, .task-details) summary { color: var(--fh-primary); font-weight: 500; }
+.task-dock :is(.upload-item, .operation-item):first-child { border-top: 1px solid var(--fh-divider); }
+.task-dock :is(.upload-item-heading, .operation-item-heading) strong { color: var(--fh-workspace-ink); }
