@@ -11,6 +11,7 @@ import type { MenuPosition } from './ResourceMenu.js';
 
 const sizeLabel = (size: number | null) => size === null ? '—' : size < 1024 ? `${size} B` : size < 1024 ** 2 ? `${(size / 1024).toFixed(1)} KB` : size < 1024 ** 3 ? `${(size / 1024 ** 2).toFixed(1)} MB` : `${(size / 1024 ** 3).toFixed(1)} GB`;
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+const galleryDate = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
 const selectable = (row: ResourceMetadata) => row.canDownload || row.canWrite || row.canCopy || row.canShare;
 export function FileListing({ entry, value, view, selected, selecting, onSelected, open, preview, onMenu, sort, direction, onSort, onExpired }: {
   entry: string; value: ListingResponse; view: Preferences['defaultView']; selected: string[]; selecting:boolean; onSelected(paths: string[]): void;
@@ -37,7 +38,7 @@ export function FileListing({ entry, value, view, selected, selecting, onSelecte
   if (view === 'list') return <Table<ResourceMetadata> className="file-table" size="small" columns={columns} dataSource={value.items} rowKey="path" pagination={false} tableLayout="fixed" rowClassName={resource=>selected.includes(resource.path)?'file-selected':''} onRow={resource=>events(resource)}/>;
   return <div className="file-tiles" role="list" aria-label={view === 'mosaic' ? '圖磚檢視' : '圖庫檢視'}>{groups.map(group => <section className="tile-group" key={group.name} aria-label={group.name}><h2>{group.name}</h2><div className={`thumbnail-grid ${view === 'mosaic' ? 'mosaic-grid' : 'gallery-grid'}`}>{group.items.map(resource => <article key={resource.path} className={`thumbnail-card${selected.includes(resource.path) ? ' selected' : ''}`} role="listitem" {...events(resource)}>
     {selecting&&checkbox(resource)}<ResourceActions resource={resource} open={anchor=>onMenu(resource,anchor)}/>
-    <Thumbnail entry={entry} resource={resource} onExpired={onExpired} open={()=>activate(resource)}/>
-    <div className="thumbnail-information"><div className="thumbnail-name" title={resource.name}>{resource.name}</div><div className="thumbnail-meta"><span>{resource.kind === 'directory' ? '—' : sizeLabel(resource.size)}</span>{view === 'mosaic' && <span>{dateFormat.format(new Date(resource.modifiedAt))}</span>}</div></div>
+    <Thumbnail key={`${resource.version}:${resource.canDownload}`} entry={entry} resource={resource} onExpired={onExpired} open={()=>activate(resource)}/>
+    <div className="thumbnail-information"><div className="thumbnail-name" title={resource.name}>{resource.name}</div><div className="thumbnail-meta"><span>{resource.kind === 'directory' ? '—' : sizeLabel(resource.size)}</span>{view === 'mosaic' ? <span>{dateFormat.format(new Date(resource.modifiedAt))}</span> : <time dateTime={new Date(resource.modifiedAt).toISOString()}>{galleryDate.format(new Date(resource.modifiedAt))}</time>}</div></div>
   </article>)}</div></section>)}</div>;
 }

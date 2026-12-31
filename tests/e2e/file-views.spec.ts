@@ -28,6 +28,7 @@ test('66 項資料的列表／圖磚／圖庫共用選取、空目錄及長名�
   for(const name of ['圖磚','圖庫']){
     await chooseView(page,name==='圖磚'?'mosaic':'thumbnails');await expect(page.getByAltText('image.png 縮圖',{exact:true})).toBeVisible();
     expect(await page.locator('body,main,.file-panel,.thumbnail-grid,.thumbnail-card').evaluateAll(elements=>elements.filter(element=>element.scrollWidth>element.clientWidth+1).length)).toBe(0);
+    if(name==='圖庫')await expect(page.getByAltText('image.png 縮圖',{exact:true})).toHaveCSS('object-fit','contain');
     if(name==='圖庫')expect((await page.locator('.gallery-grid .thumbnail-image').first().boundingBox())?.height).toBe((page.viewportSize()?.width??0)<=736?112:144);
     await page.screenshot({path:info.outputPath(name==='圖磚'?'mosaic-long.png':'gallery-long.png'),fullPage:true,animations:'disabled'});
   }

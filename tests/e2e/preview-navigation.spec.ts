@@ -1,3 +1,6 @@
+import { writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { png } from '../helpers/preview-data.js';
 import { test, expect } from './fixtures.js';
 import { login, searchInput, chooseStorage } from './actions.js';
 
@@ -22,4 +25,22 @@ test('長相對路徑預覽仍在視窗內；麵包屑與入口切換清除舊�
   await chooseStorage(page, '團隊資料');
   await expect(page.getByRole('navigation', { name: '目錄層級' })).toHaveAttribute('aria-description', '目前入口：團隊資料');
   await expect(page.getByLabel('搜尋名稱', { exact: true })).toHaveValue(''); expect(new URL(page.url()).searchParams.has('filter')).toBe(false);
+});
+
+test('圖片縮放、相鄰圖片依本頁順序切換，下載與焦點跟隨正確項目', async ({page,workspaceData}) => {
+  const path = await workspaceData.preparePreviewScene();
+  await writeFile(join(dirname(workspaceData.uploadDirectory),'managed',path,'z.png'),png(320,180));
+  await page.goto(`/?entry=${workspaceData.managed}&path=${encodeURIComponent(path)}`); await login(page);
+  const start=page.getByRole('button',{name:'預覽 viewport.png',exact:true}); await start.click();
+  const modal=page.getByRole('dialog'); const image=modal.getByAltText('viewport.png');
+  await expect(image).toBeVisible(); await expect(modal).not.toHaveClass(/ant-zoom-(appear|enter)/);
+  const width=await image.evaluate(el=>el.clientWidth);
+  await modal.getByRole('button',{name:'放大圖片'}).click();
+  await expect.poll(()=>image.evaluate(el=>el.clientWidth)).toBeGreaterThan(width);
+  await modal.getByRole('button',{name:'下一張'}).click();
+  await expect(modal.getByAltText('z.png')).toHaveJSProperty('naturalWidth',320);
+  await expect(modal.getByRole('link',{name:'下載原檔'})).toHaveAttribute('href',/z\.png&version=/);
+  await expect(modal.getByRole('button',{name:'下一張'})).toBeDisabled();
+  await page.keyboard.press('ArrowLeft'); await expect(image).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(start).toBeFocused();
 });

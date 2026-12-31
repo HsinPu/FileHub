@@ -1,3 +1,4 @@
+import { imageCandidate } from './gallery.js';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Spin } from 'antd';
 import type { ResourceMetadata } from '@filehub/contracts';
@@ -10,7 +11,7 @@ const queue = new ThumbnailQueue();
 export function Thumbnail({ entry, resource, open, onExpired }: { entry: string; resource: ResourceMetadata; open(): void; onExpired(): void }) {
   const container = useRef<HTMLDivElement>(null), [visible, setVisible] = useState(false), [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ image?: string; error?: boolean }>({});
-  const candidate = resource.canDownload && /\.(?:png|jpe?g|webp)$/i.test(resource.name);
+  const candidate = imageCandidate(resource);
   const url = `/api/entries/${entry}/preview/thumbnail?${new URLSearchParams({ path: resource.path, version: resource.version })}`;
   useEffect(() => {
     const element = container.current; if (!element || !candidate) return;

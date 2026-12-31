@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { test, expect } from './fixtures.js';
 import { login, accountAction } from './actions.js';
 
@@ -85,4 +87,44 @@ test('損壞／不支援與內容載入失敗可重試或下載；browse-only �
   await page.keyboard.press('Escape'); await expect(modal).toHaveCount(0);
   await (await accountAction(page, '登出')).click(); await page.goto(`/?entry=${workspaceData.external}&path=team`); await login(page, 'member');
   await expect(page.getByRole('button', { name: '預覽 shared.txt', exact: true })).toBeDisabled();
+});
+
+function twoPages() {
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>'];
+  for (const color of ['0 0 1', '1 0 0']) {
+    const stream = `${color} rg 0 0 100 100 re f\n`;
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Contents ${objects.length+2} 0 R >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}endstream`);
+  }
+  let content = '%PDF-1.7\n';
+  const offsets = objects.map((object, index) => {
+    const offset = content.length;
+    content += `${index+1} 0 obj\n${object}\nendobj\n`;
+    return `${String(offset).padStart(10, '0')} 00000 n \n`;
+  });
+  return content + `xref\n0 7\n0000000000 65535 f \n${offsets.join('')}trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${content.length}\n%%EOF\n`;
+}
+
+test('PDF 逐頁畫出不同內容，翻頁不重抓檔案', async ({page, workspaceData}) => {
+  const path = await workspaceData.preparePreviewScene();
+  await writeFile(join(dirname(workspaceData.uploadDirectory),'managed',path,'pages.pdf'),twoPages());
+  await page.goto(`/?entry=${workspaceData.managed}&path=${encodeURIComponent(path)}`); await login(page);
+  let requests = 0;
+  page.on('request', request => { if (new URL(request.url()).pathname.endsWith('/preview/content')) requests++; });
+  await page.getByRole('button',{name:'預覽 pages.pdf'}).click();
+  const modal = page.getByRole('dialog');
+  const pixel = () => modal.locator('canvas').evaluate(el => el instanceof HTMLCanvasElement && !el.hidden ? Array.from(el.getContext('2d')?.getImageData(10,10,1,1).data ?? []) : []);
+  await expect.poll(pixel).toEqual([0,0,255,255]);
+  const width = () => modal.locator('canvas').evaluate(el => el.clientWidth);
+  const before = await width();
+  await modal.getByRole('button',{name:'放大 PDF'}).click();
+  await expect.poll(width).toBeGreaterThan(before);
+  await modal.getByRole('button',{name:'縮小 PDF'}).click();
+  await expect.poll(width).toBe(before);
+  await modal.getByRole('button',{name:'下一頁',exact:true}).click();
+  await expect.poll(pixel).toEqual([255,0,0,255]);
+  await expect(modal.getByRole('button',{name:'下一頁',exact:true})).toBeDisabled();
+  await modal.getByRole('button',{name:'上一頁',exact:true}).click();
+  await expect.poll(pixel).toEqual([0,0,255,255]);
+  expect(requests).toBe(1);
 });

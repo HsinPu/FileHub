@@ -1,0 +1,36 @@
+/* Gallery thumbnails retain the whole frame; mosaic dimensions are independent. */
+.file-tiles .gallery-grid .thumbnail-open img { object-fit: contain; }
+.file-tiles .gallery-grid .thumbnail-card > .resource-more { background: var(--fh-surface); border-radius: 50%; }
+.file-tiles .gallery-grid .thumbnail-card:focus-within { border-color: var(--fh-primary); }
+.gallery-grid .thumbnail-information .thumbnail-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-variant-numeric: tabular-nums; }
+.gallery-grid .thumbnail-information .thumbnail-meta time { white-space: nowrap; }
+.preview-dialog .image-viewport {
+  container-type: size;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.preview-dialog .image-viewport img { flex: none; max-width: none; max-height: none; height: auto; margin: auto; }
+.preview-dialog .kind-pdf { overflow: auto; justify-content: flex-start; }
+.preview-dialog .kind-pdf { display: block; }
+.preview-dialog .kind-pdf canvas { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+.preview-dialog .kind-pdf canvas[hidden] { display: none; }
+.preview-dialog .media-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 4px 2px max(4px, env(safe-area-inset-bottom));
+  background: var(--fh-preview-backdrop);
+  color: var(--fh-inverse);
+  font-variant-numeric: tabular-nums;
+}
+.preview-dialog .media-controls > span { min-width: 60px; text-align: center; font-size: 13px; }
+.preview-dialog .media-controls .ant-btn { min-width: 44px; height: 44px; padding: 0 6px; color: inherit; }
+.preview-dialog .media-controls .ant-btn:disabled { opacity: .5; }
+.preview-dialog .media-controls .ant-btn:not(:disabled):hover { color: inherit; background: #ffffff26; }
+.preview-dialog .media-controls .ant-btn:focus-visible, .preview-dialog .image-viewport:focus-visible { outline: 2px solid var(--fh-inverse); outline-offset: -3px; }
+.preview-dialog .media-controls [aria-label="上一張"], .preview-dialog .media-controls [aria-label="下一張"] { font-size: 26px; }
