@@ -22,9 +22,16 @@ test('移至垃圾桶、同名拒絕、改名還原及內容可再次下載', as
   await expect(page.getByText('報告 100%.bin', { exact: true })).toHaveCount(0);
   await (await navigationAction(page, '垃圾桶')).click();
   await expect(page.getByText('文件/報告 100%.bin', { exact: false })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: '搜尋本頁回收項目' });
+  await search.fill('無符合的名稱');
+  await expect(page.getByText('本頁沒有符合條件的回收項目')).toBeVisible();
+  await page.getByRole('button', { name: '清除篩選' }).click();
+  await expect(search).toBeFocused();
   await page.screenshot({ path: info.outputPath('trash.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: '還原 文件/報告 100%.bin', exact: true }).click();
   await expect(page.getByLabel('還原至相對資料夾', { exact: true })).toBeFocused();
+  await page.getByLabel('還原名稱', { exact: true }).fill('../外部');
+  await expect(page.getByRole('button', { name: '確認還原項目' })).toBeDisabled();
   await page.getByLabel('還原名稱', { exact: true }).fill('空資料夾');
   await page.getByRole('button', { name: '確認還原項目', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('已變更');

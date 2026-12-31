@@ -58,4 +58,4 @@ API（Fastify） ─── 遠端清單 ──→ 另一台 FileHub 的資料夾
 - 連線與畫面：`pnpm test:http` 驗證真實 TCP；`pnpm test:e2e` 驗證瀏覽器操作。
 - 部署與故障：`pnpm test:system`、`pnpm test:compose` 使用隔離資源，不用既有試用資料。正式 NAS、目標瀏覽器和備份還原仍需在實際環境驗收。
 
-本頁依 v0.49.0（[純文字分頁](operations/search-and-preview.md)）的原始碼與設定整理，schema 14 對應 [0013_read_only_nfs.sql](../apps/server/drizzle/0013_read_only_nfs.sql)。版本號不代表已部署。查交付時請區分[歷史驗收清單](reviews/acceptance-status-2026-11-04.md)、主計畫中的待修項目與現場測試；`docs/validation/` 是本機紀錄，不隨原始碼發佈。
+本頁依 v0.50.0（[純文字分頁](operations/search-and-preview.md)）的原始碼與設定整理，schema 14 對應 [0013_read_only_nfs.sql](../apps/server/drizzle/0013_read_only_nfs.sql)。版本號不代表已部署。查交付時請區分[歷史驗收清單](reviews/acceptance-status-2026-11-04.md)、主計畫中的待修項目與現場測試；`docs/validation/` 是本機紀錄，不隨原始碼發佈。
